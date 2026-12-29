@@ -1,0 +1,109 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ai:
+    name: AI service (lint, types, tests)
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: pgvector/pgvector:pg17
+        env: { POSTGRES_USER: sri, POSTGRES_PASSWORD: sri, POSTGRES_DB: sri }
+        ports: ["5544:5432"]
+        options: --health-cmd "pg_isready -U sri" --health-interval 2s --health-retries 30
+    defaults:
+      run:
+        working-directory: services/ai
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - name: Cache embedding model
+        uses: actions/cache@v4
+        with:
+          path: /tmp/fastembed_cache
+          key: fastembed-bge-small-en-v1.5
+      - run: uv run ruff check .
+      - run: uv run mypy app
+      - run: uv run pytest -q
+        env:
+          FASTEMBED_CACHE_PATH: /tmp/fastembed_cache
+
+  web:
+    name: Web (lint, types, unit tests, browser test)
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: pgvector/pgvector:pg17
+        env: { POSTGRES_USER: sri, POSTGRES_PASSWORD: sri, POSTGRES_DB: sri }
+        ports: ["5544:5432"]
+        options: --health-cmd "pg_isready -U sri" --health-interval 2s --health-retries 30
+    env:
+      DATABASE_URL: postgresql://sri:sri@localhost:5544/sri
+      # Test-only values, generated for CI. Never production secrets.
+      BETTER_AUTH_SECRET: ci-only-better-auth-secret-0123456789abcdef
+      BETTER_AUTH_URL: http://localhost:3000
+      ENCRYPTION_KEY: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+      HASH_SECRET: ci-only-hash-secret
+      INTERNAL_TOKEN: ci-only-internal-token
+      AI_SERVICE_URL: http://localhost:8000
+      AI_SERVICE_TOKEN: ci-only-internal-token
+      ALLOW_INSECURE_STORES: "1"
+      FASTEMBED_CACHE_PATH: /tmp/fastembed_cache
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: apps/web/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: apps/web/pnpm-lock.yaml
+      - uses: astral-sh/setup-uv@v6
+      - name: Cache embedding model
+        uses: actions/cache@v4
+        with:
+          path: /tmp/fastembed_cache
+          key: fastembed-bge-small-en-v1.5
+      - name: Install
+        run: |
+          (cd services/ai && uv sync --frozen)
+          (cd apps/web && pnpm install --frozen-lockfile)
+      - name: Lint, types, unit tests
+        working-directory: apps/web
+        run: pnpm lint && pnpm typecheck && pnpm test
+      - name: Database and demo
+        working-directory: services/ai
+        run: uv run python -m app.migrate && uv run python -m app.demo
+      - name: Start AI service and fake store
+        working-directory: services/ai
+        run: |
+          nohup uv run uvicorn app.main:app --port 8000 > /tmp/ai.log 2>&1 &
+          nohup uv run uvicorn scripts.fake_woo:app --port 8099 > /tmp/woo.log 2>&1 &
+      - name: Build web
+        working-directory: apps/web
+        run: pnpm build
+      - name: Install browser
+        working-directory: apps/web
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Browser test
+        working-directory: apps/web
+        run: pnpm test:e2e
+      - name: Check logs for secrets and emails
+        if: always()
+        run: |
+          ! grep -E "ck_test_key_123|cs_test_secret_123|@example\.com" /tmp/ai.log /tmp/woo.log
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report

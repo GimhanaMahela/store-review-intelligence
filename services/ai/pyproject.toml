@@ -1,0 +1,39 @@
+[project]
+name = "sri-ai"
+version = "0.1.0"
+description = "Store Review Intelligence AI service: sync, classification, topic grouping, scoring and insights"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.120",
+  "uvicorn>=0.30",
+  "psycopg[binary,pool]>=3.2",
+  "pgvector>=0.3",
+  "httpx>=0.27",
+  "pydantic>=2.8",
+  "cryptography>=43",
+  "langgraph>=1.0",
+  "langgraph-checkpoint-postgres>=3.0",
+  "numpy>=1.26",
+  "scikit-learn>=1.5",
+  "fastembed>=0.5",
+  "langfuse>=3",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["model: needs the real embedding model (downloads ~70 MB)"]
+
+[tool.ruff]
+line-length = 120
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.mypy]
+ignore_missing_imports = true
+check_untyped_defs = true

@@ -1,0 +1,22 @@
+# local only
+.refact/
+Documents/
+.env
+.env.*
+!.env.example
+node_modules/
+.next/
+out/
+coverage/
+playwright-report/
+test-results/
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.fastembed_cache/
+.vercel
+*.tsbuildinfo
+next-env.d.ts

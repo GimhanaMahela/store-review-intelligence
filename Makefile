@@ -1,0 +1,42 @@
+SHELL := /bin/bash
+AI := services/ai
+WEB := apps/web
+LOCAL_DB ?= postgresql://sri:sri@localhost:5544/sri
+export DATABASE_URL ?= $(LOCAL_DB)
+
+.PHONY: install db migrate demo dev check check-ai check-web e2e eval
+
+install:
+	cd $(AI) && uv sync
+	cd $(WEB) && pnpm install
+
+db:
+	docker compose up -d --wait db
+
+migrate:
+	cd $(AI) && uv run python -m app.migrate
+
+demo: migrate
+	cd $(AI) && uv run python -m app.demo
+
+dev:
+	@echo "AI service :8000, fake store :8099, web :3000 (Ctrl+C stops all)"
+	@trap 'kill 0' EXIT; \
+	(cd $(AI) && set -a && [ -f .env ] && . ./.env; set +a; uv run uvicorn app.main:app --port 8000 --reload) & \
+	(cd $(AI) && uv run uvicorn scripts.fake_woo:app --port 8099) & \
+	(cd $(WEB) && pnpm dev) & \
+	wait
+
+check: check-ai check-web
+
+check-ai:
+	cd $(AI) && uv run ruff check . && uv run mypy app && uv run pytest -q
+
+check-web:
+	cd $(WEB) && pnpm lint && pnpm typecheck && pnpm test
+
+e2e:
+	cd $(WEB) && pnpm test:e2e
+
+eval:
+	cd $(AI) && uv run python -m app.eval --split dev
