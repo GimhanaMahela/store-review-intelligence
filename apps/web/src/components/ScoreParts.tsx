@@ -10,7 +10,7 @@ const PARTS = [
 /** F6: every part of the score is shown beside the total. */
 export function ScoreParts({ parts, compact = false }: { parts: TopicRow["score_parts"]; compact?: boolean }) {
   return (
-    <dl className={compact ? "grid grid-cols-4 gap-2 text-xs" : "grid grid-cols-2 gap-3 text-sm sm:grid-cols-4"}>
+    <dl className={compact ? "grid grid-cols-4 gap-3 text-xs" : "grid grid-cols-2 gap-4 text-sm"}>
       {PARTS.map(({ key, label, help }) => {
         const p = parts?.[key];
         if (!p) return null;
@@ -21,11 +21,9 @@ export function ScoreParts({ parts, compact = false }: { parts: TopicRow["score_
               {p.points}
               <span className="text-slate-400">/{p.weight}</span>
             </dd>
-            {!compact && (
-              <div className="mt-1 h-1.5 rounded bg-slate-100">
-                <div className="h-1.5 rounded bg-indigo-500" style={{ width: `${Math.round(p.value * 100)}%` }} />
-              </div>
-            )}
+            <div className={`mt-1 rounded-full bg-slate-100 ${compact ? "h-1" : "h-1.5"}`}>
+              <div className={`rounded-full bg-indigo-500 ${compact ? "h-1" : "h-1.5"}`} style={{ width: `${Math.round(p.value * 100)}%` }} />
+            </div>
           </div>
         );
       })}

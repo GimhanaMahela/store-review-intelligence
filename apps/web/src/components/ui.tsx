@@ -3,12 +3,53 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={clsx("rounded-xl border border-slate-200 bg-white p-4 sm:p-5", className)}>{children}</section>;
+  return (
+    <section className={clsx("rounded-2xl border border-slate-200/80 bg-white p-5 shadow-card sm:p-6", className)}>
+      {children}
+    </section>
+  );
 }
 
-export function Badge({ children, tone = "slate" }: { children: ReactNode; tone?: "slate" | "red" | "amber" | "green" | "blue" | "violet" }) {
-  const tones = {
-    slate: "bg-slate-100 text-slate-700",
+/** Card title row: heading, optional description and a right-aligned slot. */
+export function CardHeader({ title, description, icon, aside }: { title: ReactNode; description?: ReactNode; icon?: ReactNode; aside?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex min-w-0 items-start gap-3">
+        {icon && <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-indigo-50 text-indigo-600">{icon}</span>}
+        <div className="min-w-0">
+          <h2 className="font-semibold text-slate-900">{title}</h2>
+          {description && <p className="mt-0.5 text-sm text-slate-500">{description}</p>}
+        </div>
+      </div>
+      {aside}
+    </div>
+  );
+}
+
+export function PageHeader({ title, description, actions, back }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; back?: { href: string; label: string } }) {
+  return (
+    <div className="space-y-2">
+      {back && (
+        <Link href={back.href} className="inline-flex items-center gap-1 text-sm text-slate-500 no-underline hover:text-slate-900">
+          <span aria-hidden>←</span> {back.label}
+        </Link>
+      )}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{title}</h1>
+          {description && <div className="mt-1 text-sm text-slate-600">{description}</div>}
+        </div>
+        {actions}
+      </div>
+    </div>
+  );
+}
+
+type Tone = "slate" | "red" | "amber" | "green" | "blue" | "violet";
+
+export function Badge({ children, tone = "slate" }: { children: ReactNode; tone?: Tone }) {
+  const tones: Record<Tone, string> = {
+    slate: "bg-slate-100 text-slate-700 ring-slate-200",
     red: "bg-red-50 text-red-700 ring-red-200",
     amber: "bg-amber-50 text-amber-800 ring-amber-200",
     green: "bg-emerald-50 text-emerald-700 ring-emerald-200",
@@ -16,7 +57,7 @@ export function Badge({ children, tone = "slate" }: { children: ReactNode; tone?
     violet: "bg-violet-50 text-violet-700 ring-violet-200",
   };
   return (
-    <span className={clsx("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ring-transparent", tones[tone])}>
+    <span className={clsx("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset", tones[tone])}>
       {children}
     </span>
   );
@@ -25,6 +66,9 @@ export function Badge({ children, tone = "slate" }: { children: ReactNode; tone?
 export function scoreLevel(score: number) {
   return score >= 60 ? "high" : score >= 35 ? "medium" : "low";
 }
+
+export const scoreColor = (score: number) =>
+  scoreLevel(score) === "high" ? "bg-red-500" : scoreLevel(score) === "medium" ? "bg-amber-400" : "bg-slate-300";
 
 export function ScoreBadge({ score }: { score: number }) {
   const level = scoreLevel(score);
@@ -45,42 +89,76 @@ export function StatusBadge({ status }: { status: string | null }) {
 
 export function Stars({ rating }: { rating: number }) {
   return (
-    <span aria-label={`${rating} out of 5 stars`} className="text-amber-500 tracking-tight">
+    <span aria-label={`${rating} out of 5 stars`} className="tracking-tight text-amber-400">
       {"★".repeat(rating)}
-      <span className="text-slate-300">{"★".repeat(5 - rating)}</span>
+      <span className="text-slate-200">{"★".repeat(5 - rating)}</span>
     </span>
   );
 }
 
-export function ButtonLink({ href, children, variant = "primary" }: { href: string; children: ReactNode; variant?: "primary" | "secondary" }) {
+type Variant = "primary" | "secondary" | "danger" | "ghost";
+
+const base =
+  "inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors no-underline disabled:pointer-events-none disabled:opacity-50";
+const variants: Record<Variant, string> = {
+  primary: "bg-indigo-600 text-white shadow-sm hover:bg-indigo-500 active:bg-indigo-700",
+  secondary: "border border-slate-300 bg-white text-slate-800 shadow-sm hover:bg-slate-50",
+  danger: "border border-red-200 bg-white text-red-700 hover:bg-red-50",
+  ghost: "text-slate-700 hover:bg-slate-100",
+};
+
+export const buttonClass = (variant: Variant = "primary") => clsx(base, variants[variant]);
+
+export function ButtonLink({ href, children, variant = "primary", className }: { href: string; children: ReactNode; variant?: Variant; className?: string }) {
   return (
-    <Link
-      href={href}
-      className={clsx(
-        "inline-flex items-center justify-center rounded-lg px-3.5 py-2 text-sm font-medium no-underline",
-        variant === "primary" ? "bg-indigo-600 text-white hover:bg-indigo-700" : "border border-slate-300 bg-white text-slate-800 hover:bg-slate-50",
-      )}
-    >
+    <Link href={href} className={clsx(buttonClass(variant), className)}>
       {children}
     </Link>
   );
 }
 
-export const buttonClass = (variant: "primary" | "secondary" | "danger" = "primary") =>
-  clsx(
-    "inline-flex items-center justify-center rounded-lg px-3.5 py-2 text-sm font-medium disabled:opacity-50",
-    variant === "primary" && "bg-indigo-600 text-white hover:bg-indigo-700",
-    variant === "secondary" && "border border-slate-300 bg-white text-slate-800 hover:bg-slate-50",
-    variant === "danger" && "border border-red-300 bg-white text-red-700 hover:bg-red-50",
-  );
+export const inputClass =
+  "mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20";
 
-export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+export const labelClass = "block text-sm font-medium text-slate-700";
+
+export function Alert({ tone = "red", children, role }: { tone?: "red" | "amber" | "green" | "blue" | "violet"; children: ReactNode; role?: string }) {
+  const tones = {
+    red: "border-red-200 bg-red-50 text-red-800",
+    amber: "border-amber-200 bg-amber-50 text-amber-900",
+    green: "border-emerald-200 bg-emerald-50 text-emerald-800",
+    blue: "border-sky-200 bg-sky-50 text-sky-900",
+    violet: "border-violet-200 bg-violet-50 text-violet-900",
+  };
   return (
-    <Card className="py-10 text-center">
+    <div role={role} className={clsx("rounded-xl border px-4 py-3 text-sm", tones[tone])}>
+      {children}
+    </div>
+  );
+}
+
+export function EmptyState({ title, children, action, icon }: { title: string; children?: ReactNode; action?: ReactNode; icon?: ReactNode }) {
+  return (
+    <Card className="py-12 text-center">
+      {icon && <div className="mx-auto mb-4 grid size-12 place-items-center rounded-2xl bg-indigo-50 text-indigo-600">{icon}</div>}
       <h2 className="text-lg font-semibold">{title}</h2>
       {children && <div className="mx-auto mt-2 max-w-md text-sm text-slate-600">{children}</div>}
-      {action && <div className="mt-5">{action}</div>}
+      {action && <div className="mt-6">{action}</div>}
     </Card>
+  );
+}
+
+export function Logo({ className }: { className?: string }) {
+  return (
+    <span className={clsx("inline-flex items-center gap-2 font-semibold tracking-tight text-slate-900", className)}>
+      <span className="grid size-7 place-items-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-sm" aria-hidden>
+        <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M4 5h16v10H9l-5 4z" />
+          <path d="M9 10l2 2 4-4" />
+        </svg>
+      </span>
+      Review Intelligence
+    </span>
   );
 }
 

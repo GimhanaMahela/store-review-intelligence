@@ -60,11 +60,18 @@ export function JobProgress({ job: initial }: { job: JobView }) {
   return (
     <div
       role="status"
-      className={`rounded-lg border px-4 py-3 text-sm ${failed ? "border-red-200 bg-red-50 text-red-800" : paused ? "border-amber-200 bg-amber-50 text-amber-900" : "border-sky-200 bg-sky-50 text-sky-900"}`}
+      className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-sm ${failed ? "border-red-200 bg-red-50 text-red-800" : paused ? "border-amber-200 bg-amber-50 text-amber-900" : "border-sky-200 bg-sky-50 text-sky-900"}`}
     >
-      <span className="font-medium">{job.type === "sync" ? "Sync" : "Analysis"}:</span>{" "}
-      {failed ? `Failed. ${job.error ?? ""}` : paused ? `Paused. ${job.error ?? ""}` : describe(job)}
-      {!failed && !paused && <span className="ml-2 inline-block h-2 w-2 animate-pulse rounded-full bg-sky-500" aria-hidden />}
+      {!failed && !paused && (
+        <span className="relative flex size-2.5 shrink-0" aria-hidden>
+          <span className="absolute inline-flex size-full animate-ping rounded-full bg-sky-400 opacity-75" />
+          <span className="relative inline-flex size-2.5 rounded-full bg-sky-500" />
+        </span>
+      )}
+      <span>
+        <span className="font-semibold">{job.type === "sync" ? "Sync" : "Analysis"}:</span>{" "}
+        {failed ? `Failed. ${job.error ?? ""}` : paused ? `Paused. ${job.error ?? ""}` : describe(job)}
+      </span>
     </div>
   );
 }

@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { buttonClass, Card } from "./ui";
+import { Gavel } from "lucide-react";
+import { buttonClass, Card, CardHeader, inputClass, labelClass } from "./ui";
 
 export function DecisionPanel({ id, status, problem, action }: { id: string; status: string; problem: string; action: string }) {
   const router = useRouter();
@@ -32,26 +33,26 @@ export function DecisionPanel({ id, status, problem, action }: { id: string; sta
 
   return (
     <Card>
-      <h2 className="font-semibold">Your decision</h2>
+      <CardHeader icon={<Gavel className="size-4" />} title="Your decision" description="Nothing is published until you approve it." />
       {editing ? (
-        <div className="mt-3 space-y-3">
-          <label className="block text-sm">
+        <div className="mt-4 space-y-3">
+          <label className={labelClass}>
             Problem
-            <textarea value={draft.problem} onChange={(e) => setDraft({ ...draft, problem: e.target.value })} rows={3} className="mt-1 w-full rounded-md border border-slate-300 p-2" />
+            <textarea value={draft.problem} onChange={(e) => setDraft({ ...draft, problem: e.target.value })} rows={3} className={inputClass} />
           </label>
-          <label className="block text-sm">
+          <label className={labelClass}>
             Action
-            <textarea value={draft.action} onChange={(e) => setDraft({ ...draft, action: e.target.value })} rows={3} className="mt-1 w-full rounded-md border border-slate-300 p-2" />
+            <textarea value={draft.action} onChange={(e) => setDraft({ ...draft, action: e.target.value })} rows={3} className={inputClass} />
           </label>
         </div>
       ) : null}
       {status !== "fixed" && (
-        <label className="mt-3 block text-sm">
+        <label className={`${labelClass} mt-4`}>
           Reason (optional)
-          <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5" />
+          <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} className={inputClass} />
         </label>
       )}
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-4 flex flex-wrap gap-2">
         {editing ? (
           <>
             <button disabled={busy} className={buttonClass()} onClick={() => send({ decision: "edit", ...draft })}>
