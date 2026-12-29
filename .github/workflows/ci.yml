@@ -69,6 +69,8 @@ jobs:
           cache: pnpm
           cache-dependency-path: apps/web/pnpm-lock.yaml
       - uses: astral-sh/setup-uv@v6
+        with:
+          prune-cache: false
       - name: Cache embedding model
         uses: actions/cache@v4
         with:
@@ -87,8 +89,8 @@ jobs:
       - name: Start AI service and fake store
         working-directory: services/ai
         run: |
-          nohup uv run uvicorn app.main:app --port 8000 > /tmp/ai.log 2>&1 &
-          nohup uv run uvicorn scripts.fake_woo:app --port 8099 > /tmp/woo.log 2>&1 &
+          nohup .venv/bin/uvicorn app.main:app --port 8000 > /tmp/ai.log 2>&1 &
+          nohup .venv/bin/uvicorn scripts.fake_woo:app --port 8099 > /tmp/woo.log 2>&1 &
       - name: Build web
         working-directory: apps/web
         run: pnpm build
