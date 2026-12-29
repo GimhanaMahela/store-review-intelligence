@@ -8,6 +8,7 @@ export function AppShell({ scope, children }: { scope: Scope; children: ReactNod
   const links = [
     { href: scope.base, label: "Dashboard" },
     { href: `${scope.base}/reviews`, label: "Reviews" },
+    { href: `${scope.base}/ask`, label: "Ask" },
     ...(demo ? [] : [{ href: "/app/connect", label: "Store" }]),
   ];
   return (

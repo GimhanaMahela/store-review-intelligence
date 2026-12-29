@@ -64,6 +64,7 @@ def main() -> None:
 
     correct = sum(a == b for a, b in zip(truth_s, pred_s, strict=True))
     report = {
+        "data": args.data.name,
         "split": args.split,
         "reviews": len(rows),
         "failed": failed,

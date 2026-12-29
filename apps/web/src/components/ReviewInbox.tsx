@@ -57,7 +57,7 @@ export async function ReviewInbox({ scope, filters }: { scope: Scope; filters: R
   const b = scope.base;
   const keep = Object.entries(filters).filter(([k, v]) => v && k !== "page");
   const pageHref = (p: number) => `${b}/reviews?${new URLSearchParams([...keep, ["page", String(p)]] as [string, string][])}`;
-  const pinned = (["topic", "insight", "from", "range"] as const).filter((k) => filters[k]);
+  const pinned = (["topic", "insight", "question", "from", "range"] as const).filter((k) => filters[k]);
 
   return (
     <div className="space-y-4">
@@ -88,7 +88,7 @@ export async function ReviewInbox({ scope, filters }: { scope: Scope; filters: R
         </form>
         {pinned.length > 0 && (
           <p className="mt-3 text-xs text-slate-500">
-            Showing reviews for: {pinned.map((k) => (k === "topic" ? "one topic" : k === "insight" ? "one insight's evidence" : `${k} ${filters[k]}`)).join(", ")}.{" "}
+            Showing reviews for: {pinned.map((k) => (k === "topic" ? "one topic" : k === "insight" ? "one insight's evidence" : k === "question" ? "one answer's citations" : `${k} ${filters[k]}`)).join(", ")}.{" "}
             <Link href={`${b}/reviews`}>Show all</Link>
           </p>
         )}

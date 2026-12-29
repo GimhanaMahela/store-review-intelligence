@@ -26,20 +26,25 @@ problems, prove each one with the store's own reviews.
 | `make check` | Lint, type checks and unit tests for both apps |
 | `make e2e` | Playwright browser test (needs `make dev` services or CI) |
 | `make eval` | Labelled-review test with the real LLM (needs GROQ_API_KEY) |
+| `make label` | Hand-label real reviews into `services/ai/data/real_labels.jsonl` (never committed) |
 
 ## Layout
 ```
 apps/web/          Next.js 16 app: auth, pages, API routes. Reads results straight from Postgres.
   src/lib/db.ts      wsQuery(): the only way to read workspace data (enforces workspace_id = $1)
   src/lib/queries.ts dashboard, reviews, topics, insights, products
-  src/app/api/       routes from the plan (stores, jobs, reviews, topics, insights)
+  src/app/api/       routes from the plan (stores, jobs, reviews, topics, insights, ask, mcp, import/csv)
+  src/lib/mcp-server.ts  MCP tools (read-only, workspace from the token)
+  src/lib/csv-import.ts  CSV validation; customer hash must match services/ai/app/security.py
   e2e/               Playwright
 services/ai/       FastAPI + LangGraph: sync, classify, embed, group, name, score, insights
   app/pipeline.py    the LangGraph graph (checkpointed in Postgres)
   app/jobs.py        Postgres jobs table runner (pause on budget, retry, resume)
   app/connectors/    ReviewConnector protocol + WooCommerce
+  app/ask.py         Ask your reviews: retrieval, citation check, not-enough-evidence
   data/              synthetic labelled sample reviews (demo + eval harness)
-db/migrations/     SQL, applied in order
+db/migrations/     SQL, applied in order (never edit an applied file; add a new one)
+docs/DEPLOY.md     Vercel + Render + Neon setup
 specs/             one file per feature (F1–F13)
 ```
 

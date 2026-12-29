@@ -7,12 +7,16 @@ import hmac
 import logging
 
 from fastapi import Depends, FastAPI, Header, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
+from .ask import DAILY_QUESTION_LIMIT, answer_question, questions_today, save_question
 from .config import get_settings
 from .connectors.base import ConnectorError
 from .connectors.woocommerce import WooCommerceConnector
+from .db import connect
+from .embed import default_embedder
 from .jobs import enqueue_daily_syncs, run_ready_jobs
+from .llm import BudgetExceeded, DailyBudget, GroqLLM, LLMError
 from .security import UnsafeUrlError, check_store_url
 from .tracing import flush
 
@@ -55,6 +59,32 @@ def stores_test(body: TestConnection) -> dict:
     except (UnsafeUrlError, ConnectorError) as e:
         return {"ok": False, "error": str(e)}
     return {"ok": True, "url": url}
+
+
+class AskBody(BaseModel):
+    workspace_id: str
+    user_id: str | None = None
+    question: str = Field(min_length=3, max_length=300)
+    product_id: str | None = None
+
+
+@app.post("/ask", dependencies=[Depends(require_token)])
+def ask(body: AskBody) -> dict:
+    """F12. The web app checks the session; this service trusts the workspace id it is given."""
+    with connect() as conn:
+        if questions_today(conn, body.workspace_id) >= DAILY_QUESTION_LIMIT:
+            return {"error": f"You can ask {DAILY_QUESTION_LIMIT} questions a day. Try again tomorrow."}
+        try:
+            result = answer_question(conn, GroqLLM(DailyBudget(conn)), default_embedder(), body.workspace_id,
+                                     body.question.strip(), body.product_id)
+        except BudgetExceeded:
+            return {"error": "The daily AI limit is reached. Try again tomorrow."}
+        except LLMError as e:
+            return {"error": str(e)}
+        finally:
+            flush()
+        qid = save_question(conn, body.workspace_id, body.user_id, body.question.strip(), body.product_id, result)
+        return {"id": str(qid), "status": result["status"]}
 
 
 @app.get("/cron/daily", dependencies=[Depends(require_token)])

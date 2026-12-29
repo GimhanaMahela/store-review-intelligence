@@ -4,7 +4,7 @@ WEB := apps/web
 LOCAL_DB ?= postgresql://sri:sri@localhost:5544/sri
 export DATABASE_URL ?= $(LOCAL_DB)
 
-.PHONY: install db migrate demo dev check check-ai check-web e2e eval store store-reset
+.PHONY: install db migrate demo dev check check-ai check-web e2e eval label eval-real store store-reset
 
 install:
 	cd $(AI) && uv sync
@@ -49,3 +49,11 @@ e2e:
 
 eval:
 	cd $(AI) && uv run python -m app.eval --split dev
+
+# Hand-label real reviews: make label CSV=path/to/reviews.csv
+label:
+	cd $(AI) && uv run python scripts/label.py "$(abspath $(CSV))"
+
+# Score on the held-out half of your real labels (writes eval/results.json)
+eval-real:
+	cd $(AI) && uv run python -m app.eval --data data/real_labels.jsonl --split test

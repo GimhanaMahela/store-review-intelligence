@@ -1,0 +1,10 @@
+**/.venv
+**/node_modules
+**/.next
+**/.env
+**/.env.*
+!**/.env.example
+Documents
+.git
+apps/web/test-results
+store/.store-key

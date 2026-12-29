@@ -115,7 +115,7 @@ export { rangeStart };
 
 export type ReviewFilters = {
   q?: string; product?: string; rating?: string; type?: string; sentiment?: string; needs?: string;
-  topic?: string; insight?: string; from?: string; range?: string; page?: string;
+  topic?: string; insight?: string; question?: string; from?: string; range?: string; page?: string;
 };
 
 export type ReviewRow = {
@@ -141,6 +141,9 @@ export async function searchReviews(ws: string, f: ReviewFilters) {
   }
   if (isUuid(f.insight)) {
     where.push(`exists (select 1 from insight_evidence ie where ie.workspace_id = $1 and ie.review_id = r.id and ie.insight_id = ${add(f.insight)})`);
+  }
+  if (isUuid(f.question)) {
+    where.push(`exists (select 1 from question_citations qc where qc.workspace_id = $1 and qc.review_id = r.id and qc.question_id = ${add(f.question)})`);
   }
   if (f.from && /^\d{4}-\d{2}-\d{2}$/.test(f.from)) where.push(`r.reviewed_at >= ${add(f.from)}`);
   const start = await rangeStart(ws, parseRange(f.range));
@@ -236,4 +239,41 @@ export async function getProduct(ws: string, id: string) {
     listTopics(ws, { productId: id }),
   ]);
   return { product, trend, types, topics };
+}
+
+export type QuestionRow = {
+  id: string; question: string; created_at: string; product_name: string | null;
+  result: { status: "answered" | "not_enough_evidence" | "unverified"; answer: string; citations: string[]; matched: number };
+};
+
+export async function listQuestions(ws: string, limit = 20) {
+  const questions = await wsQuery<QuestionRow>(
+    ws,
+    `select q.id, q.question, q.created_at, q.result, p.name as product_name
+     from questions q left join products p on p.id = q.product_id
+     where q.workspace_id = $1 order by q.created_at desc limit $2`,
+    [limit],
+  );
+  const ids = questions.flatMap((q) => q.result.citations);
+  const reviews = ids.length
+    ? await wsQuery<ReviewRow>(
+        ws,
+        `select r.id, r.text, r.rating, r.reviewed_at, r.product_id, p.name as product_name,
+                a.type, a.sentiment, a.severity, a.confidence
+         from reviews r join products p on p.id = r.product_id
+         left join review_analysis a on a.review_id = r.id
+         where r.workspace_id = $1 and r.id = any($2::uuid[])`,
+        [ids],
+      )
+    : [];
+  const byId = new Map(reviews.map((r) => [r.id, r]));
+  return questions.map((q) => ({ ...q, cited: q.result.citations.map((id) => byId.get(id)).filter((r): r is ReviewRow => !!r) }));
+}
+
+export async function questionsToday(ws: string) {
+  const row = await wsQueryOne<{ n: number }>(
+    ws,
+    "select count(*)::int as n from questions where workspace_id = $1 and created_at > now() - interval '1 day'",
+  );
+  return row?.n ?? 0;
 }

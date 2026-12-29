@@ -1,0 +1,26 @@
+# Render Blueprint for the AI service (free plan). Web app goes on Vercel.
+services:
+  - type: web
+    name: sri-ai
+    runtime: docker
+    plan: free
+    dockerfilePath: services/ai/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: ENCRYPTION_KEY
+        sync: false
+      - key: HASH_SECRET
+        sync: false
+      - key: INTERNAL_TOKEN
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: LANGFUSE_PUBLIC_KEY
+        sync: false
+      - key: LANGFUSE_SECRET_KEY
+        sync: false
