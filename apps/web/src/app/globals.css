@@ -5,6 +5,11 @@
   --font-mono: var(--font-geist-mono);
 }
 
+@theme {
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 3px rgb(15 23 42 / 0.06);
+  --shadow-lift: 0 4px 12px -2px rgb(15 23 42 / 0.08), 0 2px 4px -2px rgb(15 23 42 / 0.05);
+}
+
 :root {
   color-scheme: light;
 }
@@ -15,4 +20,19 @@ body {
 
 a {
   @apply underline-offset-2;
+}
+
+::selection {
+  @apply bg-indigo-100 text-indigo-950;
+}
+
+:focus-visible {
+  @apply outline-2 outline-offset-2 outline-indigo-500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

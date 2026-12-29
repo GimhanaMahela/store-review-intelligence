@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { buttonClass, Card, formatDate } from "./ui";
+import { Bot, KeyRound } from "lucide-react";
+import { buttonClass, Card, CardHeader, formatDate } from "./ui";
 
 type Active = { token_hint: string; created_at: string; last_used_at: string | null } | null;
 
@@ -31,30 +32,30 @@ export function McpCard({ active, mcpUrl }: { active: Active; mcpUrl: string }) 
 
   return (
     <Card>
-      <h2 className="font-semibold">Connect Claude or Cursor (MCP)</h2>
-      <p className="mt-1 text-sm text-slate-600">
-        Let an AI assistant read your top problems, search reviews and open evidence. Read-only. One token per
-        workspace; revoke it any time.
-      </p>
+      <CardHeader
+        icon={<Bot className="size-4" />}
+        title="Connect Claude or Cursor (MCP)"
+        description="Let an AI assistant read your top problems, search reviews and open evidence. Read-only. One token per workspace; revoke it any time."
+      />
       {token ? (
-        <div className="mt-3 space-y-2 text-sm">
+        <div className="mt-4 space-y-2 text-sm">
           <p className="font-medium text-amber-800">Copy this token now. It is shown only once.</p>
-          <code className="block break-all rounded-md bg-slate-900 p-2 text-xs text-slate-100">{token}</code>
+          <code className="block rounded-lg bg-slate-900 p-3 text-xs break-all text-emerald-300">{token}</code>
           <p className="text-slate-600">Claude Code:</p>
-          <code className="block break-all rounded-md bg-slate-100 p-2 text-xs">{command}</code>
+          <code className="block rounded-lg bg-slate-100 p-3 text-xs break-all text-slate-800">{command}</code>
           <p className="text-slate-600">
             Other clients: server URL <code>{mcpUrl}</code>, header <code>Authorization: Bearer &lt;token&gt;</code>.
           </p>
         </div>
       ) : active ? (
-        <p className="mt-3 text-sm text-slate-700">
-          Active token ending in <code>…{active.token_hint}</code>, created {formatDate(active.created_at)}
+        <p className="mt-4 flex flex-wrap items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+          <KeyRound className="size-4" aria-hidden /> Active token ending in <code>…{active.token_hint}</code>, created {formatDate(active.created_at)}
           {active.last_used_at ? `, last used ${formatDate(active.last_used_at)}` : ", not used yet"}.
         </p>
       ) : (
-        <p className="mt-3 text-sm text-slate-700">No token yet.</p>
+        <p className="mt-4 text-sm text-slate-600">No token yet.</p>
       )}
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-4 flex flex-wrap gap-2">
         <button disabled={busy} className={buttonClass(active ? "secondary" : "primary")} onClick={create}>
           {active ? "Replace token" : "Create token"}
         </button>

@@ -3,7 +3,8 @@ import { CsvImport } from "@/components/CsvImport";
 import { JobProgress } from "@/components/JobProgress";
 import { McpCard } from "@/components/McpCard";
 import { activeMcpToken } from "@/lib/mcp-tokens";
-import { Card, formatDate } from "@/components/ui";
+import { FileSpreadsheet, Store } from "lucide-react";
+import { Badge, Card, formatDate, PageHeader } from "@/components/ui";
 import { activeJobs, listStores } from "@/lib/queries";
 import { requireOwnerScope } from "@/lib/session";
 
@@ -17,25 +18,30 @@ export default async function ConnectPage() {
   const mcpUrl = `${(process.env.BETTER_AUTH_URL ?? "http://localhost:3000").replace(/\/$/, "")}/api/mcp`;
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <h1 className="text-xl font-semibold">Store</h1>
+      <PageHeader title="Store" description="Where your reviews come from, and who can read them." />
       {jobs.map((j) => (
         <JobProgress key={j.id} job={j} />
       ))}
       {stores.map((s) => (
         <Card key={s.id}>
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="break-all font-semibold">{s.platform === "csv" ? "CSV imports" : s.url}</h2>
-            <span className="text-sm text-slate-500">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-indigo-50 text-indigo-600">
+                {s.platform === "csv" ? <FileSpreadsheet className="size-4" /> : <Store className="size-4" />}
+              </span>
+              <h2 className="font-semibold break-all">{s.platform === "csv" ? "CSV imports" : s.url}</h2>
+            </div>
+            <Badge tone={s.platform === "woocommerce" ? "green" : s.platform === "csv" ? "blue" : "slate"}>
               {s.platform === "woocommerce" ? "Connected" : s.platform === "csv" ? "Uploaded files" : "Disconnected"}
-            </span>
+            </Badge>
           </div>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-3 text-sm text-slate-600">
             {s.reviews} reviews imported ·{" "}
             {s.platform === "csv"
               ? `last import ${s.last_synced_at ? formatDate(s.last_synced_at) : "never"}`
               : `${s.last_synced_at ? `last synced ${formatDate(s.last_synced_at)}` : "not synced yet"} · checks for new reviews once a day`}
           </p>
-          <div className="mt-3">
+          <div className="mt-4 border-t border-slate-100 pt-4">
             <StoreActions storeId={s.id} connected={s.platform === "woocommerce"} canAnalyse={s.platform === "woocommerce" || s.platform === "csv"} />
           </div>
         </Card>

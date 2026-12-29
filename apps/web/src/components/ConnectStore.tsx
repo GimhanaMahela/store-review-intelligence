@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { buttonClass, Card } from "./ui";
+import { KeyRound, RefreshCw, Sparkles, Unplug } from "lucide-react";
+import { buttonClass, Card, CardHeader, inputClass, labelClass } from "./ui";
 
 export function ConnectForm() {
   const router = useRouter();
@@ -30,26 +31,31 @@ export function ConnectForm() {
 
   return (
     <Card>
-      <h2 className="font-semibold">Connect a WooCommerce store</h2>
-      <p className="mt-1 text-sm text-slate-600">
-        In WordPress go to <em>WooCommerce → Settings → Advanced → REST API</em>, add a key with <strong>Read</strong>{" "}
-        permission and paste it here. We test it before saving and store it encrypted.
-      </p>
-      <form onSubmit={onSubmit} className="mt-4 grid gap-3">
-        <label className="text-sm">
+      <CardHeader
+        icon={<KeyRound className="size-4" />}
+        title="Connect a WooCommerce store"
+        description={
+          <>
+            In WordPress go to <em>WooCommerce → Settings → Advanced → REST API</em>, add a key with <strong>Read</strong>{" "}
+            permission and paste it here. We test it before saving and store it encrypted.
+          </>
+        }
+      />
+      <form onSubmit={onSubmit} className="mt-5 grid gap-4">
+        <label className={labelClass}>
           Store URL
-          <input name="url" type="url" required placeholder="https://yourstore.com" className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5" />
+          <input name="url" type="url" required placeholder="https://yourstore.com" className={inputClass} />
         </label>
-        <label className="text-sm">
+        <label className={labelClass}>
           Consumer key
-          <input name="key" required autoComplete="off" data-1p-ignore data-lpignore="true" spellCheck={false} placeholder="ck_…" className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 font-mono text-sm" />
+          <input name="key" required autoComplete="off" data-1p-ignore data-lpignore="true" spellCheck={false} placeholder="ck_…" className={`${inputClass} font-mono`} />
         </label>
-        <label className="text-sm">
+        <label className={labelClass}>
           Consumer secret
-          <input name="secret" type="password" required autoComplete="new-password" data-1p-ignore data-lpignore="true" placeholder="cs_…" className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 font-mono text-sm" />
+          <input name="secret" type="password" required autoComplete="new-password" data-1p-ignore data-lpignore="true" placeholder="cs_…" className={`${inputClass} font-mono`} />
         </label>
         {error && (
-          <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+          <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
             {error}
           </p>
         )}
@@ -90,16 +96,18 @@ export function StoreActions({ storeId, connected, canAnalyse }: { storeId: stri
     <div className="flex flex-wrap items-center gap-2">
       {connected && (
         <button disabled={busy} className={buttonClass()} onClick={() => post("sync")}>
+          <RefreshCw className="size-4" aria-hidden />
           Sync now
         </button>
       )}
       {canAnalyse && (
         <button disabled={busy} className={buttonClass("secondary")} onClick={() => post("analyze")}>
+          <Sparkles className="size-4" aria-hidden />
           Analyse again
         </button>
       )}
       {confirming ? (
-        <div className="flex w-full flex-wrap items-center gap-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm">
+        <div className="flex w-full flex-wrap items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm">
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={deleteData} onChange={(e) => setDeleteData(e.target.checked)} />
             Also delete every imported review and result from this store
@@ -113,6 +121,7 @@ export function StoreActions({ storeId, connected, canAnalyse }: { storeId: stri
         </div>
       ) : (
         <button disabled={busy} className={buttonClass("danger")} onClick={() => setConfirming(true)}>
+          <Unplug className="size-4" aria-hidden />
           Disconnect
         </button>
       )}

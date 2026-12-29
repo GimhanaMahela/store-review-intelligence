@@ -3,7 +3,8 @@
 import Papa from "papaparse";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { buttonClass, Card } from "./ui";
+import { Download, FileSpreadsheet, Upload } from "lucide-react";
+import { buttonClass, Card, CardHeader } from "./ui";
 
 type Summary = {
   total: number; valid: number; errorCount: number; errors: { line: number; error: string }[];
@@ -47,18 +48,27 @@ export function CsvImport() {
   const done = summary?.imported !== undefined;
   return (
     <Card>
-      <h2 className="font-semibold">Or import reviews from a CSV</h2>
-      <p className="mt-1 text-sm text-slate-600">
-        Up to 1,000 rows with columns <code>text</code>, <code>date</code> (2026-12-01), <code>rating</code> (1–5) and{" "}
-        <code>product</code>. An optional <code>email</code> column is hashed, never stored. You see row errors before
-        anything is saved.{" "}
-        <a href="/sample-reviews.csv" download className="text-indigo-700 underline">
-          Download an example CSV
-        </a>
-      </p>
-      <label className="mt-3 block text-sm">
-        CSV file
-        <input type="file" accept=".csv,text/csv" onChange={(e) => onFile(e.target.files?.[0])} className="mt-1 block w-full text-sm" />
+      <CardHeader
+        icon={<FileSpreadsheet className="size-4" />}
+        title="Or import reviews from a CSV"
+        description={
+          <>
+            Up to 1,000 rows with columns <code>text</code>, <code>date</code> (2026-12-01), <code>rating</code> (1–5) and{" "}
+            <code>product</code>. An optional <code>email</code> column is hashed, never stored. You see row errors before
+            anything is saved.
+          </>
+        }
+        aside={
+          <a href="/sample-reviews.csv" download className={buttonClass("ghost")}>
+            <Download className="size-4" aria-hidden /> Download an example CSV
+          </a>
+        }
+      />
+      <label className="mt-5 flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/60 px-4 py-6 text-center text-sm transition-colors hover:border-indigo-400 hover:bg-indigo-50/40">
+        <Upload className="size-5 text-slate-400" aria-hidden />
+        <span className="font-medium text-slate-700">CSV file</span>
+        <span className="text-xs text-slate-500">{fileName || "Choose a .csv file"}</span>
+        <input type="file" accept=".csv,text/csv" onChange={(e) => onFile(e.target.files?.[0])} className="sr-only" />
       </label>
       {summary?.error && (
         <p role="alert" className="mt-3 text-sm text-red-700">
@@ -66,11 +76,11 @@ export function CsvImport() {
         </p>
       )}
       {summary && !summary.error && (
-        <div className="mt-3 space-y-2 text-sm">
+        <div className="mt-4 space-y-3 text-sm">
           {summary.missingColumns?.length ? (
             <p className="text-red-700">Missing columns: {summary.missingColumns.join(", ")}.</p>
           ) : done ? (
-            <p className="text-emerald-700">
+            <p className="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-800">
               Imported {reviews(summary.imported ?? 0)}
               {summary.skippedDuplicates ? ` (${summary.skippedDuplicates} were already imported)` : ""}. Analysis has
               started; results appear on the dashboard.
@@ -82,7 +92,7 @@ export function CsvImport() {
             </p>
           )}
           {summary.errors?.length > 0 && !done && (
-            <ul className="max-h-40 overflow-auto rounded-md bg-red-50 p-2 text-xs text-red-800">
+            <ul className="max-h-40 space-y-0.5 overflow-auto rounded-lg bg-red-50 p-3 font-mono text-xs text-red-800">
               {summary.errors.map((e) => (
                 <li key={e.line}>
                   Line {e.line}: {e.error}
