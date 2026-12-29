@@ -66,6 +66,18 @@ connect `http://localhost:8099` with key `ck_test_key_123` and secret
 `cs_test_secret_123` (needs `ALLOW_INSECURE_STORES=1` in both env files).
 Analysis needs a free `GROQ_API_KEY`.
 
+### Real WooCommerce test store
+
+`make store` runs WordPress + WooCommerce in Docker on http://localhost:8088,
+loads the 4 sample products and 200 sample reviews, and prints a **read-only**
+REST API key. Connect it on the Store page (needs `ALLOW_INSECURE_STORES=1`).
+Store admin: http://localhost:8088/wp-admin (`admin` / `admin`, local only).
+Add a review in the store, press **Sync now**, and only the new one is imported.
+
+Local-only shortcut: WooCommerce accepts key/secret login only over HTTPS, so
+this test store treats its REST API requests as HTTPS (see `docker-compose.yml`).
+Real stores must use HTTPS. `make store-reset` deletes only the test store.
+
 ## Checks
 
 `make check` runs ruff, mypy and pytest for the AI service and eslint, tsc and

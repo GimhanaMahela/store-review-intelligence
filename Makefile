@@ -4,7 +4,7 @@ WEB := apps/web
 LOCAL_DB ?= postgresql://sri:sri@localhost:5544/sri
 export DATABASE_URL ?= $(LOCAL_DB)
 
-.PHONY: install db migrate demo dev check check-ai check-web e2e eval
+.PHONY: install db migrate demo dev check check-ai check-web e2e eval store store-reset
 
 install:
 	cd $(AI) && uv sync
@@ -12,6 +12,15 @@ install:
 
 db:
 	docker compose up -d --wait db
+
+# Local WooCommerce test store on http://localhost:8088 (prints a read-only API key).
+store:
+	./store/setup.sh
+
+# Delete only the test store's WordPress files and database. The agent's Postgres (sri-pg) is kept.
+store-reset:
+	docker compose --profile store rm -sf store store-db
+	docker volume rm sri-store-db sri-store-html
 
 migrate:
 	cd $(AI) && uv run python -m app.migrate

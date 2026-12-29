@@ -20,6 +20,8 @@ problems, prove each one with the store's own reviews.
 | `make db` | Start local Postgres + pgvector on port 5544 (Docker) |
 | `make migrate` | Apply `db/migrations/*.sql` |
 | `make demo` | Rebuild the public demo workspace (no LLM calls) |
+| `make store` | Local WordPress + WooCommerce test store on :8088 with sample reviews; prints a read-only key |
+| `make store-reset` | Delete only the test store (never use `docker compose down -v`: it also wipes the agent's Postgres) |
 | `make dev` | Run AI service (:8000), fake store (:8099) and web app (:3000) |
 | `make check` | Lint, type checks and unit tests for both apps |
 | `make e2e` | Playwright browser test (needs `make dev` services or CI) |

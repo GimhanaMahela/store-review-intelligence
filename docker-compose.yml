@@ -7,7 +7,66 @@ services:
       POSTGRES_DB: sri
     ports:
       - "5544:5432"
+    volumes: [pg:/var/lib/postgresql/data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U sri"]
       interval: 2s
       retries: 20
+
+  # Local WooCommerce test store (plan, week 1). Start with: make store
+  store-db:
+    profiles: [store]
+    image: mariadb:11
+    environment:
+      MARIADB_DATABASE: wp
+      MARIADB_USER: wp
+      MARIADB_PASSWORD: wp
+      MARIADB_ROOT_PASSWORD: wp-root
+    volumes: [store-db:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      retries: 30
+
+  store:
+    profiles: [store]
+    image: wordpress:apache
+    depends_on:
+      store-db: { condition: service_healthy }
+    ports:
+      - "8088:80"
+    environment:
+      WORDPRESS_DB_HOST: store-db
+      WORDPRESS_DB_USER: wp
+      WORDPRESS_DB_PASSWORD: wp
+      WORDPRESS_DB_NAME: wp
+      # WooCommerce allows key/secret (Basic) auth only over HTTPS. This local
+      # store has no TLS, so REST API requests are treated as HTTPS. Test only.
+      WORDPRESS_CONFIG_EXTRA: |
+        if (isset($$_SERVER['REQUEST_URI']) && strpos($$_SERVER['REQUEST_URI'], '/wp-json/') === 0) { $$_SERVER['HTTPS'] = 'on'; }
+    volumes: [store-html:/var/www/html]
+
+  store-cli:
+    profiles: [store]
+    image: wordpress:cli
+    user: "33:33"
+    depends_on: [store]
+    environment:
+      WORDPRESS_DB_HOST: store-db
+      WORDPRESS_DB_USER: wp
+      WORDPRESS_DB_PASSWORD: wp
+      WORDPRESS_DB_NAME: wp
+      HOME: /tmp
+    volumes:
+      - store-html:/var/www/html
+      - ./store:/store:ro
+      - ./services/ai/data:/data:ro
+    entrypoint: ["wp"]
+
+volumes:
+  pg:
+    name: sri-pg
+  store-db:
+    name: sri-store-db
+  store-html:
+    name: sri-store-html
