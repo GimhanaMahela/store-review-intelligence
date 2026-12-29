@@ -1,7 +1,10 @@
 from __future__ import annotations
 
-import hashlib
 import os
+
+os.environ["SRI_NO_ENV_FILE"] = "1"  # before any app import
+
+import hashlib
 import re
 from collections.abc import Iterator
 

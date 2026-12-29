@@ -4,6 +4,28 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass, field
+from pathlib import Path
+
+ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
+
+
+def load_env_file(path: Path = ENV_FILE) -> None:
+    """Fill missing variables from services/ai/.env (local development).
+    Variables already set in the environment always win."""
+    if not path.is_file():
+        return
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        name, value = line.split("=", 1)
+        name, value = name.strip(), value.strip().strip("'\"")
+        if name and value and not os.environ.get(name):
+            os.environ[name] = value
+
+
+if os.environ.get("SRI_NO_ENV_FILE") != "1":  # tests set this so they never read a developer's .env
+    load_env_file()
 
 
 def _int(name: str, default: int) -> int:

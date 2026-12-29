@@ -70,3 +70,34 @@ def test_runs_small_and_size_up_share_a_topic(conn, workspace) -> None:
     a = by_text["Runs small. I normally wear a medium and it is tight across the chest."]["topic_id"]
     b = by_text["Had to order a size up, the first one was way too snug."]["topic_id"]
     assert a is not None and a == b
+
+
+def test_close_reviews_left_out_by_hdbscan_are_attached() -> None:
+    import numpy as np
+
+    from app.grouping import attach_close_reviews
+
+    v = np.array([[1, 0], [0.99, 0.14], [0.8, 0.6], [0, 1]], dtype=np.float32)
+    v /= np.linalg.norm(v, axis=1, keepdims=True)
+    # Row 2 is close to the group (similarity 0.8); row 3 is not (similarity 0.07).
+    assert attach_close_reviews(v, [[0, 1]]) == [[0, 1, 2]]
+    assert attach_close_reviews(v, []) == []
+
+
+@pytest.mark.model
+def test_one_changed_review_does_not_break_a_topic() -> None:
+    """Regression: on the real WooCommerce test store, replacing one sizing review
+    with a new one left 30 of 37 sizing reviews ungrouped."""
+    import json
+
+    from app.demo import DATA
+    from app.embed import default_embedder
+    from app.grouping import cluster_vectors
+
+    sizing = [r["text"] for r in map(json.loads, DATA.read_text().splitlines())
+              if r["product_id"] == "101" and r["label"]["type"] == "sizing"]
+    texts = sizing[1:] + ["Just arrived and it runs small, had to swap for a large."]
+    for start in (0, 7, 19):  # input order must not matter either
+        order = texts[start:] + texts[:start]
+        groups = cluster_vectors(default_embedder().embed(order))
+        assert max(len(g) for g in groups) >= 33

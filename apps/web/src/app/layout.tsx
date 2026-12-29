@@ -15,7 +15,11 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body className={`${geistSans.variable} ${geistMono.variable} font-sans`}>{children}</body>
+      {/* Browser extensions (e.g. ColorZilla) add attributes to <body> before React loads.
+          This only ignores attribute differences on <body> itself, not in the page content. */}
+      <body className={`${geistSans.variable} ${geistMono.variable} font-sans`} suppressHydrationWarning>
+        {children}
+      </body>
     </html>
   );
 }
