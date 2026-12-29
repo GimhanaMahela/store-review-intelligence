@@ -43,6 +43,7 @@ services/ai/       FastAPI + LangGraph: sync, classify, embed, group, name, scor
   app/connectors/    ReviewConnector protocol + WooCommerce
   app/ask.py         Ask your reviews: retrieval, citation check, not-enough-evidence
   data/              synthetic labelled sample reviews (demo + eval harness)
+store/             local WooCommerce test store: catalog.json, images/, theme/, seed.php (must stay safe to run twice)
 db/migrations/     SQL, applied in order (never edit an applied file; add a new one)
 docs/DEPLOY.md     Vercel + Render + Neon setup
 specs/             one file per feature (F1–F13)

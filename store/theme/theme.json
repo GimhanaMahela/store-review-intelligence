@@ -1,0 +1,41 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/theme.json",
+  "version": 3,
+  "settings": {
+    "appearanceTools": true,
+    "layout": { "contentSize": "760px", "wideSize": "1240px" },
+    "color": {
+      "palette": [
+        { "slug": "base", "name": "Base", "color": "#ffffff" },
+        { "slug": "contrast", "name": "Ink", "color": "#17231f" },
+        { "slug": "primary", "name": "Pine", "color": "#1f4d3d" },
+        { "slug": "mist", "name": "Mist", "color": "#eef2ee" }
+      ]
+    },
+    "typography": {
+      "fontFamilies": [
+        {
+          "slug": "manrope", "name": "Manrope", "fontFamily": "Manrope, system-ui, sans-serif",
+          "fontFace": [{ "fontFamily": "Manrope", "fontWeight": "200 800", "fontStyle": "normal", "src": ["file:./assets/manrope/Manrope-VariableFont_wght.woff2"] }]
+        }
+      ]
+    }
+  },
+  "styles": {
+    "color": { "background": "var:preset|color|base", "text": "var:preset|color|contrast" },
+    "typography": { "fontFamily": "var:preset|font-family|manrope", "fontSize": "1rem", "lineHeight": "1.55" },
+    "spacing": { "blockGap": "1.25rem" },
+    "elements": {
+      "link": { "color": { "text": "var:preset|color|contrast" } },
+      "heading": { "typography": { "fontWeight": "800", "lineHeight": "1.15", "letterSpacing": "-0.025em" } },
+      "h1": { "typography": { "fontSize": "clamp(1.9rem, 3.6vw, 2.75rem)" } },
+      "h2": { "typography": { "fontSize": "1.6rem" } },
+      "h3": { "typography": { "fontSize": "1.15rem" } },
+      "button": { "color": { "background": "var:preset|color|primary", "text": "#ffffff" }, ":hover": { "color": { "background": "var:preset|color|contrast" } } }
+    }
+  },
+  "templateParts": [
+    { "name": "header", "title": "Header", "area": "header" },
+    { "name": "footer", "title": "Footer", "area": "footer" }
+  ]
+}

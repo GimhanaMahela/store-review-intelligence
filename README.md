@@ -119,12 +119,24 @@ Analysis needs a free `GROQ_API_KEY`.
 
 `make store` runs WordPress + WooCommerce in Docker on http://localhost:8088,
 loads the 4 sample products and 200 sample reviews, and prints a **read-only**
-REST API key. Connect it on the Store page (needs `ALLOW_INSECURE_STORES=1`).
+REST API key.
+
+| Home | Product page |
+|---|---|
+| ![Store home page](docs/media/store-home.jpg) | ![Product page with images, sizes and a size guide](docs/media/store-product.jpg) |
+
+It is a working shop: product images, descriptions, size guides, sizes and
+colours, categories, cart, and a checkout with a test payment. Edit
+`store/catalog.json` or `store/images/` and run `make store` again to update it;
+product ids, reviews and the API key are kept. The product images are original
+drawings made by `store/images/build.mjs`.
+
+To use the agent with it, connect it on the Store page (needs `ALLOW_INSECURE_STORES=1`).
 Store admin: http://localhost:8088/wp-admin (`admin` / `admin`, local only).
 Add a review in the store, press **Sync now**, and only the new one is imported.
 
 Local-only shortcut: WooCommerce accepts key/secret login only over HTTPS, so
-this test store treats its REST API requests as HTTPS (see `docker-compose.yml`).
+this test store treats the agent's REST API requests as HTTPS (see `docker-compose.yml`).
 Real stores must use HTTPS. `make store-reset` deletes only the test store.
 
 ## Checks

@@ -41,10 +41,13 @@ services:
       WORDPRESS_DB_PASSWORD: wp
       WORDPRESS_DB_NAME: wp
       # WooCommerce allows key/secret (Basic) auth only over HTTPS. This local
-      # store has no TLS, so REST API requests are treated as HTTPS. Test only.
+      # store has no TLS, so the agent's REST API requests (wc/v3) are treated as
+      # HTTPS. Not the shop's own (wc/store): checkout would redirect to https://.
       WORDPRESS_CONFIG_EXTRA: |
-        if (isset($$_SERVER['REQUEST_URI']) && strpos($$_SERVER['REQUEST_URI'], '/wp-json/') === 0) { $$_SERVER['HTTPS'] = 'on'; }
-    volumes: [store-html:/var/www/html]
+        if (isset($$_SERVER['REQUEST_URI']) && strpos($$_SERVER['REQUEST_URI'], '/wp-json/wc/v') === 0) { $$_SERVER['HTTPS'] = 'on'; }
+    volumes:
+      - store-html:/var/www/html
+      - ./store/theme:/var/www/html/wp-content/themes/sample-outdoor:ro
 
   store-cli:
     profiles: [store]
@@ -59,7 +62,10 @@ services:
       HOME: /tmp
     volumes:
       - store-html:/var/www/html
+      - ./store/theme:/var/www/html/wp-content/themes/sample-outdoor:ro
       - ./store:/store:ro
+      # WooCommerce needs more than PHP's default 128 MB on the command line.
+      - ./store/cli.ini:/usr/local/etc/php/conf.d/zz-memory.ini:ro
       - ./services/ai/data:/data:ro
     entrypoint: ["wp"]
 

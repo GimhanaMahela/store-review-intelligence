@@ -1,0 +1,33 @@
+[
+  {
+    "sku": "sri-101", "name": "Everyday Cotton T-Shirt", "price": "24.00", "category": "Clothing", "weight": "0.18",
+    "short": "A soft, breathable crew-neck tee in midweight cotton. Plain enough for work, comfortable enough for the weekend.",
+    "description": "<p>One good T-shirt you can wear most days. The jersey is combed for a smooth feel, and the collar is ribbed and double stitched.</p><h3>Details</h3><ul><li>100% combed cotton, 180 g/m²</li><li>Regular fit with a straight hem</li><li>Ribbed crew neck</li><li>Double-stitched sleeves and hem</li></ul><h3>Size guide</h3><table><thead><tr><th>Size</th><th>Chest</th><th>Length</th></tr></thead><tbody><tr><td>S</td><td>94 cm</td><td>69 cm</td></tr><tr><td>M</td><td>100 cm</td><td>71 cm</td></tr><tr><td>L</td><td>106 cm</td><td>73 cm</td></tr><tr><td>XL</td><td>114 cm</td><td>75 cm</td></tr></tbody></table><h3>Care</h3><p>Wash at 30 °C with similar colours. Hang to dry. Do not tumble dry.</p>",
+    "attributes": {"Size": ["S", "M", "L", "XL"]}, "vary_by": ["Size"],
+    "info": {"Colour": ["Moss"], "Material": ["100% cotton"]},
+    "images": [["tshirt-front", "Moss green cotton T-shirt, front view"], ["tshirt-folded", "The T-shirt folded, showing the ribbed collar and cotton label"], ["tshirt-measure", "Where to measure the T-shirt: chest and length"]]
+  },
+  {
+    "sku": "sri-102", "name": "Trail Hoodie", "price": "59.00", "category": "Clothing", "weight": "0.62",
+    "short": "A warm full-zip hoodie with a brushed fleece inside, deep front pockets and a lined hood.",
+    "description": "<p>An easy layer for cold mornings and windy viewpoints. The inside is brushed fleece, and the pockets are deep enough for gloves and a phone.</p><h3>Details</h3><ul><li>80% cotton, 20% recycled polyester, 320 g/m²</li><li>Full-length metal zip</li><li>Two deep front pockets</li><li>Lined hood with drawcords</li><li>Ribbed cuffs and hem</li></ul><h3>Size guide</h3><table><thead><tr><th>Size</th><th>Chest</th><th>Length</th></tr></thead><tbody><tr><td>S</td><td>102 cm</td><td>66 cm</td></tr><tr><td>M</td><td>108 cm</td><td>68 cm</td></tr><tr><td>L</td><td>114 cm</td><td>70 cm</td></tr><tr><td>XL</td><td>122 cm</td><td>72 cm</td></tr></tbody></table><h3>Care</h3><p>Close the zip and wash inside out at 30 °C. Hang to dry.</p>",
+    "attributes": {"Colour": ["Blue", "Green"], "Size": ["S", "M", "L", "XL"]}, "vary_by": ["Colour", "Size"],
+    "variation_images": {"Blue": "hoodie-blue", "Green": "hoodie-green"},
+    "info": {"Material": ["80% cotton, 20% recycled polyester"]},
+    "images": [["hoodie-blue", "Trail Hoodie in blue, front view"], ["hoodie-green", "Trail Hoodie in green, front view"], ["hoodie-zip", "Close-up of the hoodie's metal zip"]]
+  },
+  {
+    "sku": "sri-103", "name": "Steel Water Bottle 750 ml", "price": "29.00", "category": "Drinkware", "weight": "0.38", "size": ["7.5", "7.5", "27"],
+    "short": "A double-wall stainless steel bottle that keeps water cold through the day and coffee hot through the commute.",
+    "description": "<p>Two steel walls with a vacuum between them slow down heat, so ice stays ice and the outside stays dry. The carry loop is part of the lid.</p><h3>Details</h3><ul><li>750 ml capacity</li><li>18/8 stainless steel, inside and out</li><li>Double-wall vacuum insulation</li><li>Screw lid with a silicone seal and carry loop</li><li>Fits most backpack side pockets</li></ul><h3>Care</h3><p>Wash by hand with warm soapy water. Take the seal out of the lid now and then to clean under it. Do not freeze or microwave.</p>",
+    "info": {"Capacity": ["750 ml"], "Material": ["18/8 stainless steel"]},
+    "images": [["bottle-front", "Brushed steel water bottle with a black screw lid"], ["bottle-lid", "The lid unscrewed, showing its silicone seal"], ["bottle-inside", "Cutaway drawing of the bottle's two steel walls and vacuum gap"]]
+  },
+  {
+    "sku": "sri-104", "name": "Commuter Backpack", "price": "89.00", "category": "Bags", "weight": "0.95", "size": ["30", "16", "46"], "featured": true,
+    "short": "A 22-litre daily backpack with a padded laptop sleeve, organised pockets and comfortable straps.",
+    "description": "<p>Built for the trip between home, work and wherever comes after. There is a place for each thing you carry, and the coated fabric shrugs off light rain.</p><h3>Details</h3><ul><li>22 litres</li><li>Padded sleeve for laptops up to 15 inches</li><li>Front organiser pocket and two bottle pockets</li><li>Padded back panel with air channels</li><li>Adjustable chest strap</li></ul><h3>Care</h3><p>Wipe clean with a damp cloth. Do not machine wash.</p>",
+    "info": {"Volume": ["22 litres"], "Colour": ["Pine"], "Material": ["Recycled polyester with a water-resistant coating"]},
+    "images": [["backpack-front", "Pine green Commuter Backpack, front view"], ["backpack-open", "The backpack open with a laptop, notebook and bottle inside"], ["backpack-straps", "Back of the backpack with padded straps and chest strap"]]
+  }
+]
