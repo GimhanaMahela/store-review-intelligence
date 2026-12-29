@@ -47,7 +47,32 @@ def cluster_vectors(vectors: np.ndarray) -> list[list[int]]:
     for i, label in enumerate(labels):
         if label >= 0:
             groups[int(label)].append(i)
-    return list(groups.values())
+    return attach_close_reviews(vectors, list(groups.values()))
+
+
+# HDBSCAN alone is sensitive to small data changes: one changed review once left 30 of
+# 37 "runs small" reviews ungrouped. Reviews it leaves out are added to the most similar
+# group when clearly close. 0.75 was chosen on that case (35 of 37 recovered; 0.80 gave 22).
+# Safe because grouping runs inside one product and one problem type.
+ATTACH_SIMILARITY = 0.75
+
+
+def attach_close_reviews(vectors: np.ndarray, groups: list[list[int]],
+                         threshold: float = ATTACH_SIMILARITY) -> list[list[int]]:
+    if not groups:
+        return groups
+    centroids = np.array([vectors[g].mean(axis=0) for g in groups])
+    centroids /= np.linalg.norm(centroids, axis=1, keepdims=True)
+    grouped = {i for g in groups for i in g}
+    out = [list(g) for g in groups]
+    for i in range(len(vectors)):
+        if i in grouped:
+            continue
+        sims = centroids @ vectors[i]
+        best = int(sims.argmax())
+        if sims[best] >= threshold:
+            out[best].append(i)
+    return [sorted(g) for g in out]
 
 
 def find_clusters(rows: list[dict[str, Any]]) -> list[Cluster]:

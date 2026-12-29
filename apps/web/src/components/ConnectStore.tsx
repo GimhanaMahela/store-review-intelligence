@@ -42,11 +42,11 @@ export function ConnectForm() {
         </label>
         <label className="text-sm">
           Consumer key
-          <input name="key" required autoComplete="off" spellCheck={false} placeholder="ck_…" className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 font-mono text-sm" />
+          <input name="key" required autoComplete="off" data-1p-ignore data-lpignore="true" spellCheck={false} placeholder="ck_…" className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 font-mono text-sm" />
         </label>
         <label className="text-sm">
           Consumer secret
-          <input name="secret" type="password" required autoComplete="off" placeholder="cs_…" className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 font-mono text-sm" />
+          <input name="secret" type="password" required autoComplete="new-password" data-1p-ignore data-lpignore="true" placeholder="cs_…" className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 font-mono text-sm" />
         </label>
         {error && (
           <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
