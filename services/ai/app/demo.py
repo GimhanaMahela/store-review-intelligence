@@ -15,6 +15,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from .ask import answer_question, save_question
 from .connectors.base import Review
 from .db import Conn, connect
 from .embed import Embedder, default_embedder
@@ -74,6 +75,28 @@ CANNED: dict[tuple[str, str], tuple[str, str, str]] = {
 }
 
 
+# F12 example questions for the demo. Answers are written in advance; citations are
+# chosen from the reviews retrieval returns, and the real checks still apply.
+DEMO_QUESTIONS: dict[str, tuple[str, list[str]]] = {
+    "Why are customers unhappy with the Trail Hoodie?": (
+        "Most complaints are about the zip: customers say it breaks, jams or comes off its track soon after "
+        "they buy the hoodie. Others say the colour looks darker than in the product photos.",
+        ["zip", "colour", "photos", "pictures", "navy", "grey"],
+    ),
+    "Does the Everyday Cotton T-Shirt fit true to size?": (
+        "No. Customers keep saying it runs small and feels tight across the chest and shoulders, and several "
+        "had to exchange it for a bigger size. Some also say it shrinks after washing.",
+        ["small", "size", "tight", "snug", "shrank", "shrunk", "shrinks"],
+    ),
+    "What do customers like about the water bottle?": (
+        "Customers like that it keeps drinks cold all day and coffee hot, and that there is no metal taste. "
+        "The main problem they report is a lid that leaks.",
+        ["cold", "hot", "ice", "metal", "leak"],
+    ),
+    "What do customers say about the laptop charger?": ("", []),
+}
+
+
 class SampleDataLLM:
     model = "sample-data (no LLM)"
 
@@ -91,6 +114,10 @@ class SampleDataLLM:
                 out.append({"review_id": r["id"], "type": label["type"], "sentiment": label["sentiment"],
                             "severity": label["severity"], "confidence": 0.95})
             return Completion(json.dumps({"results": out}), 0)
+        if name.startswith("ask"):
+            answer, words = DEMO_QUESTIONS.get(data["question"], ("", []))
+            cites = [r["id"] for r in data["reviews"] if any(w in r["text"].lower() for w in words)][:8]
+            return Completion(json.dumps({"answer": answer, "citations": cites, "enough_evidence": bool(answer)}), 0)
         if name == "name-topics":
             names = [{"id": g["id"], "name": CANNED.get((g["product"], g["type"]), ("Recurring problem",))[0]}
                      for g in data["groups"]]
@@ -157,10 +184,16 @@ def build_demo(conn: Conn, embedder: Embedder | None = None) -> dict[str, Any]:
                values (%s, %s, 'demo', 'approve', 'Matches what our support team hears.')""",
             (top["id"], ws),
         )
+    embedder = deps.embedder
+    for question in DEMO_QUESTIONS:
+        result = answer_question(conn, llm, embedder, ws, question)
+        save_question(conn, ws, None, question, None, result)
     counts = conn.execute(
         """select (select count(*) from reviews where workspace_id = %(w)s) as reviews,
                   (select count(*) from topics where workspace_id = %(w)s and status = 'active') as topics,
-                  (select count(*) from insights where workspace_id = %(w)s) as insights""",
+                  (select count(*) from insights where workspace_id = %(w)s) as insights,
+                  (select count(*) from questions where workspace_id = %(w)s
+                     and result->>'status' = 'answered') as answered_questions""",
         {"w": ws},
     ).fetchone()
     return {"workspace_id": str(ws), **(counts or {})}

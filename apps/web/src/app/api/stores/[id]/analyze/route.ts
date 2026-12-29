@@ -10,7 +10,7 @@ export async function POST(_request: Request, ctx: RouteContext<"/api/stores/[id
   const { id } = await ctx.params;
   if (!isUuid(id)) return notFound();
   const store = await wsQueryOne(scope.workspaceId,
-    "select id from stores where workspace_id = $1 and id = $2 and platform = 'woocommerce'", [id]);
+    "select id from stores where workspace_id = $1 and id = $2 and platform in ('woocommerce', 'csv')", [id]);
   if (!store) return notFound();
   const job = await enqueueJob(scope.workspaceId, id, "analyze");
   return NextResponse.json({ job }, { status: 202 });

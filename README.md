@@ -1,5 +1,7 @@
 # Store Review Intelligence
 
+[![CI](https://github.com/GimhanaMahela/store-review-intelligence/actions/workflows/ci.yml/badge.svg)](https://github.com/GimhanaMahela/store-review-intelligence/actions/workflows/ci.yml)
+
 Connect a WooCommerce store and see which product problems customers keep
 reporting, with the original reviews as proof.
 
@@ -10,6 +12,12 @@ The difference from general feedback tools is **evidence**: code rejects any
 insight that does not cite real reviews from that store and that topic.
 
 *Working title. Version 1 assumes English reviews.*
+
+![Guided tour: dashboard, an insight with its evidence, Ask your reviews](docs/media/tour.gif)
+
+| Top problems, ranked | Every insight cites real reviews | Ask, or hear "not enough evidence" |
+|---|---|---|
+| ![Dashboard](docs/media/dashboard.png) | ![Insight with evidence](docs/media/insight.png) | ![Ask your reviews](docs/media/ask.png) |
 
 ## How it works
 
@@ -34,6 +42,45 @@ flowchart LR
 - **Jobs** are rows in a Postgres `jobs` table. Hitting the daily LLM budget
   pauses a job until the limit resets; the UI says when it will continue.
 
+## Features
+
+| | Feature | |
+|---|---|---|
+| F1–F3 | Sign-in, workspace, WooCommerce connection, review sync and inbox | read-only key, encrypted at rest |
+| F4–F6 | Classify reviews, group them into topics, priority score | LLM + local embeddings + HDBSCAN + pure code |
+| F7–F8 | Insights with evidence; owner approves, edits or rejects | every claim cites verified reviews |
+| F9–F10 | Dashboard, product page, public demo | demo makes no LLM calls |
+| F11 | **MCP server**: Claude or Cursor can read top problems and evidence | read-only tools, one revocable token |
+| F12 | **Ask your reviews**: questions answered with cited reviews | says "not enough evidence" instead of guessing |
+| F13 | **CSV import** for stores that are not on WooCommerce | row errors shown before saving |
+
+### Ask your reviews
+
+Open **Ask** and type a question, e.g. "Why are customers returning the T-shirt?"
+The service finds similar reviews with pgvector. With fewer than 3 matches it
+answers "Not enough evidence" without calling the LLM. Otherwise the answer must
+cite at least 3 of those reviews, or it is not shown. "Based on N cited reviews"
+opens exactly those reviews. Try it without signing in at `/demo/ask`.
+
+### Use it from Claude or Cursor (MCP)
+
+On the **Store** page press **Create token**, then:
+
+```bash
+claude mcp add --transport http reviews https://<your-app>/api/mcp \
+  --header "Authorization: Bearer sri_…"
+```
+
+Tools: `list_products`, `top_problems`, `search_reviews`, `get_evidence`. All are
+read-only and see only your workspace. Revoke the token on the same page.
+
+### CSV import
+
+On the **Store** page choose a CSV with `text`, `date`, `rating` and `product`
+columns (optional `email`, which is hashed, never stored). Every row error is
+listed before anything is saved. Up to 1,000 rows; re-importing a file adds no
+duplicates. Example: [`apps/web/public/sample-reviews.csv`](apps/web/public/sample-reviews.csv).
+
 ## Trust controls
 
 | Risk | Control |
@@ -46,6 +93,8 @@ flowchart LR
 | Crash during analysis | LangGraph checkpoints in Postgres; idempotent steps |
 | Wrong recommendation | Insights start as Draft; the owner approves, edits or rejects; the AI text is kept |
 | Data visible across workspaces | Every query filters by `workspace_id` (enforced in code); tested end to end |
+| Answers that guess | Ask needs 3+ matching reviews and 3+ valid citations, else "Not enough evidence" |
+| MCP token misuse | Read-only tools, token stored as a hash, one per workspace, revocable |
 | Store keys leaking | AES-256-GCM at rest, never returned by the API; CI greps logs for test keys |
 
 ## Try it locally
@@ -81,9 +130,10 @@ Real stores must use HTTPS. `make store-reset` deletes only the test store.
 ## Checks
 
 `make check` runs ruff, mypy and pytest for the AI service and eslint, tsc and
-Vitest for the web app. CI also builds the app and runs one Playwright browser
-test covering the demo, sign-in redirect, store connection and sync, and
-workspace isolation. No merge to `main` while a check fails.
+Vitest for the web app. CI also builds the app and runs 8 Playwright browser
+tests: the demo, sign-in redirect, store connection and sync, workspace
+isolation, Ask, CSV import and the MCP server with a revoked token. No merge to
+`main` while a check fails.
 
 ## Accuracy
 
@@ -93,8 +143,12 @@ held-out `test` split is published (in `services/ai/eval/results.json`).
 
 **No score is published yet.** The current labelled set
 (`services/ai/data/sample_reviews.jsonl`) is synthetic sample data written for
-the demo. Scores on it would overstate real accuracy. The plan's week 2 task is
-to hand-label 200 real reviews and score on those.
+the demo. Scores on it would overstate real accuracy.
+
+To get a real number: export 200 real reviews to a CSV (`text`, `rating`), run
+`make label CSV=reviews.csv` (one keypress per answer, resumable, no emails
+kept, file is gitignored), then `make eval-real`. Each review goes to the `dev`
+or `test` half by a hash of its text; tune prompts on `dev`, publish only `test`.
 
 ## Known limits
 
@@ -102,16 +156,12 @@ to hand-label 200 real reviews and score on those.
 - Topic grouping runs within each product and problem type, so a problem the classifier splits across two types becomes two topics.
 - HDBSCAN settings were tuned on the synthetic sample set; tune them again on real data.
 - Vercel Hobby is personal, non-commercial use only. Move before a paid pilot.
-- FastEmbed + scikit-learn must fit Vercel's 500 MB Python bundle. If not, deploy `services/ai/Dockerfile` to Render's free plan.
+- The AI service is too big for Vercel's 500 MB Python limit (499 MB measured), so it runs on Render's free plan, which sleeps when idle.
 
 ## Deploy
 
-| Part | Where | Notes |
-|---|---|---|
-| Web (`apps/web`) | Vercel Hobby | Set env from `apps/web/.env.example` |
-| AI service (`services/ai`) | Vercel Functions (`vercel.json`, 300 s) or Render (`Dockerfile`) | Set `CRON_SECRET` = `INTERNAL_TOKEN` for the daily cron |
-| Database | Neon Free with pgvector | Run `make migrate` and `make demo` against it |
-| Traces | Langfuse Hobby | Optional: `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` |
+Web on Vercel, AI service on Render (Docker), database on Neon, daily sync from
+GitHub Actions. Step by step: [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Repository
 

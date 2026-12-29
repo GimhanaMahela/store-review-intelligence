@@ -105,3 +105,67 @@ test("a user who requests another workspace's data gets a 404", async ({ page, r
   expect(pageRes?.status()).toBe(404);
   void request;
 });
+
+test("demo: Ask your reviews shows verified answers and refuses to guess", async ({ page }) => {
+  await page.goto("/demo/ask");
+  await expect(page.getByRole("heading", { name: "Ask your reviews" })).toBeVisible();
+  await expect(page.getByText("Verified").first()).toBeVisible();
+  await expect(page.getByText("Not enough evidence", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ask" })).toHaveCount(0); // read-only
+  await page.getByRole("link", { name: /Based on \d+ cited reviews/ }).first().click();
+  await expect(page.getByText("Showing reviews for: one answer's citations")).toBeVisible();
+});
+
+test("owner imports a CSV: row errors first, then reviews saved once", async ({ page }) => {
+  await signUp(page, `csv-${Date.now()}@example.com`);
+  await page.goto("/app/connect");
+  const csv = [
+    "text,date,rating,product,email",
+    "The zip broke,2026-11-01,1,Hoodie,a@example.com",
+    "Zip jams,2026-11-02,2,Hoodie,b@example.com",
+    "Zip came off,2026-11-03,1,Hoodie,c@example.com",
+    ",2026-11-04,9,Hoodie,",
+  ].join("\n");
+  await page.getByLabel("CSV file").setInputFiles({ name: "reviews.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+  await expect(page.getByText("3 of 4 rows are ready, 1 have errors")).toBeVisible();
+  await expect(page.getByText(/Line 5: text is empty; rating must be/)).toBeVisible();
+  await page.getByRole("button", { name: "Import 3 reviews" }).click();
+  await expect(page.getByText("Imported 3 reviews")).toBeVisible();
+  expect((await (await page.request.get("/api/reviews")).json()).total).toBe(3);
+  // Same file again adds nothing.
+  await page.getByLabel("CSV file").setInputFiles({ name: "reviews.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+  await page.getByRole("button", { name: "Import 3 reviews" }).click();
+  await expect(page.getByText("Imported 0 reviews (3 were already imported)")).toBeVisible();
+});
+
+test("owner connects an MCP client with a token, and a revoked token stops working", async ({ page, request }) => {
+  await signUp(page, `mcp-${Date.now()}@example.com`);
+  // A store (here a CSV) is needed before the MCP card is shown.
+  await page.goto("/app/connect");
+  await page.getByLabel("CSV file").setInputFiles({
+    name: "r.csv", mimeType: "text/csv",
+    buffer: Buffer.from("text,date,rating,product\nZip broke,2026-11-01,1,Hoodie\n"),
+  });
+  await page.getByRole("button", { name: "Import 1 review" }).click();
+  await expect(page.getByText("Imported 1 review")).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "Create token" }).click();
+  const token = (await page.locator("code", { hasText: /^sri_/ }).textContent())!.trim();
+
+  const rpc = (t: string, method: string, params = {}) =>
+    request.post("/api/mcp", {
+      headers: { Authorization: `Bearer ${t}`, Accept: "application/json, text/event-stream", "Content-Type": "application/json" },
+      data: { jsonrpc: "2.0", id: 1, method, params },
+    });
+  const init = await rpc(token, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "e2e", version: "1" } });
+  expect(init.status()).toBe(200);
+  const tools = await (await rpc(token, "tools/list")).json();
+  expect(tools.result.tools.map((t: { name: string }) => t.name).sort()).toEqual(["get_evidence", "list_products", "search_reviews", "top_problems"]);
+  const search = await (await rpc(token, "tools/call", { name: "search_reviews", arguments: { query: "zip" } })).json();
+  expect(JSON.parse(search.result.content[0].text).total).toBe(1);
+
+  await page.reload();
+  await page.getByRole("button", { name: "Revoke" }).click();
+  await expect(page.getByRole("button", { name: "Create token" })).toBeVisible();
+  expect((await rpc(token, "tools/list")).status()).toBe(401);
+});

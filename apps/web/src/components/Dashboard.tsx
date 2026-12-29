@@ -96,7 +96,7 @@ export async function Dashboard({ scope, range }: { scope: Scope; range: Range }
         ))}
         {stores.length === 0 ? (
           <EmptyState title="Connect your store" action={<ButtonLink href="/app/connect">Connect WooCommerce</ButtonLink>}>
-            Connect your WooCommerce store with a read-only API key. We import your reviews and show which
+            Connect your WooCommerce store with a read-only API key, or import a CSV of reviews. We show which
             problems customers keep reporting, with the reviews as proof.
           </EmptyState>
         ) : (

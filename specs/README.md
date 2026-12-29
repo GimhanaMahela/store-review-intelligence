@@ -15,9 +15,9 @@ project plan. Read the matching file before writing code (see AGENTS.md).
 | F8 | [Approve, edit or reject](F08-approve-edit-reject.md) | Must | 3 | Built | `decisions.test.ts`, e2e 404 test |
 | F9 | [Dashboard and product page](F09-dashboard-and-product-page.md) | Must | 3 | Built | e2e demo test |
 | F10 | [Public demo](F10-public-demo.md) | Must | 4 | Built | `test_pipeline.py::test_demo_makes_no_llm_requests`, e2e demo tests |
-| F11 | [MCP server](F11-mcp-server.md) | Should | 4 | Not started | |
-| F12 | [Ask your reviews](F12-ask-your-reviews.md) | Should | 4 | Not started | |
-| F13 | [CSV import](F13-csv-import.md) | Should | 4 | Not started | |
+| F11 | [MCP server](F11-mcp-server.md) | Should | 4 | Built | e2e `owner connects an MCP client…` |
+| F12 | [Ask your reviews](F12-ask-your-reviews.md) | Should | 4 | Built | `test_ask.py`, e2e `demo: Ask your reviews…` |
+| F13 | [CSV import](F13-csv-import.md) | Should | 4 | Built | `csv-import.test.ts`, e2e `owner imports a CSV…` |
 
 "Built" means the code and its tests exist and pass in CI. A feature is only
 *done* when it also meets the Definition of done (below) on the live site.

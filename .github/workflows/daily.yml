@@ -1,0 +1,24 @@
+name: Daily sync
+# Calls the AI service's daily job (queue syncs for connected stores, run ready jobs).
+# Needs repository secrets AI_SERVICE_URL and INTERNAL_TOKEN; does nothing without them.
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Call /cron/daily
+        env:
+          AI_SERVICE_URL: ${{ secrets.AI_SERVICE_URL }}
+          INTERNAL_TOKEN: ${{ secrets.INTERNAL_TOKEN }}
+        run: |
+          if [ -z "$AI_SERVICE_URL" ] || [ -z "$INTERNAL_TOKEN" ]; then
+            echo "Secrets not set; skipping."; exit 0
+          fi
+          # The free Render service sleeps when idle; wake it first.
+          for i in 1 2 3 4 5 6; do curl -sf "$AI_SERVICE_URL/health" && break; sleep 20; done
+          curl -sf --max-time 400 -H "Authorization: Bearer $INTERNAL_TOKEN" "$AI_SERVICE_URL/cron/daily"

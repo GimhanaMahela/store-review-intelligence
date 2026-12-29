@@ -63,7 +63,7 @@ export function ConnectForm() {
   );
 }
 
-export function StoreActions({ storeId, connected }: { storeId: string; connected: boolean }) {
+export function StoreActions({ storeId, connected, canAnalyse }: { storeId: string; connected: boolean; canAnalyse: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -89,14 +89,14 @@ export function StoreActions({ storeId, connected }: { storeId: string; connecte
   return (
     <div className="flex flex-wrap items-center gap-2">
       {connected && (
-        <>
-          <button disabled={busy} className={buttonClass()} onClick={() => post("sync")}>
-            Sync now
-          </button>
-          <button disabled={busy} className={buttonClass("secondary")} onClick={() => post("analyze")}>
-            Analyse again
-          </button>
-        </>
+        <button disabled={busy} className={buttonClass()} onClick={() => post("sync")}>
+          Sync now
+        </button>
+      )}
+      {canAnalyse && (
+        <button disabled={busy} className={buttonClass("secondary")} onClick={() => post("analyze")}>
+          Analyse again
+        </button>
       )}
       {confirming ? (
         <div className="flex w-full flex-wrap items-center gap-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm">
