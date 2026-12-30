@@ -16,12 +16,12 @@ from pathlib import Path
 from typing import Any
 
 from .ask import answer_question, save_question
-from .connectors.base import Review
+from .connectors.base import Product, Review
 from .db import Conn, connect
 from .embed import Embedder, default_embedder
 from .llm import Completion
 from .pipeline import Deps, run_analysis
-from .sync import save_page
+from .sync import save_page, update_products
 
 DATA = Path(__file__).resolve().parents[1] / "data" / "sample_reviews.jsonl"
 DEMO_URL = "https://sample-store.example"
@@ -129,6 +129,15 @@ class SampleDataLLM:
         return Completion(json.dumps({"problem": problem, "action": action, "evidence_ids": ids}), 0)
 
 
+# Pictures are served by the web app (apps/web/public/products), prices match store/catalog.json.
+DEMO_PRODUCTS = {
+    "101": Product("101", "/products/tshirt-front.jpg", "$24.00"),
+    "102": Product("102", "/products/hoodie-blue.jpg", "$59.00"),
+    "103": Product("103", "/products/bottle-front.jpg", "$29.00"),
+    "104": Product("104", "/products/backpack-front.jpg", "$89.00"),
+}
+
+
 class JsonlConnector:
     def __init__(self, rows: list[dict[str, Any]]) -> None:
         self.rows = rows
@@ -138,6 +147,9 @@ class JsonlConnector:
 
     def fetch_reviews(self, page: int) -> list[dict[str, Any]]:
         return self.rows if page == 1 else []
+
+    def fetch_products(self, external_ids: list[str]) -> list[Product]:
+        return [DEMO_PRODUCTS[i] for i in external_ids]
 
     def normalize(self, raw: dict[str, Any]) -> Review:
         from datetime import datetime
@@ -162,7 +174,9 @@ def build_demo(conn: Conn, embedder: Embedder | None = None) -> dict[str, Any]:
         (ws, DEMO_URL),
     ).fetchone()
     assert store
-    save_page(conn, store, JsonlConnector(rows), rows)
+    connector = JsonlConnector(rows)
+    save_page(conn, store, connector, rows)
+    update_products(conn, store, connector)
     job = conn.execute(
         "insert into jobs (workspace_id, store_id, type, status) values (%s, %s, 'analyze', 'running') returning *",
         (ws, store["id"]),

@@ -11,7 +11,7 @@ from typing import Any
 
 from psycopg.types.json import Jsonb
 
-from .connectors.base import ReviewConnector
+from .connectors.base import ConnectorError, ReviewConnector
 from .connectors.woocommerce import PAGE_SIZE, WooCommerceConnector
 from .db import Conn
 from .security import customer_hash, decrypt
@@ -61,6 +61,28 @@ def save_page(conn: Conn, store: dict[str, Any], connector: ReviewConnector,
     return inserted
 
 
+def update_products(conn: Conn, store: dict[str, Any], connector: ReviewConnector) -> None:
+    """Refresh pictures and prices. They are extra: if the store does not return
+    them, the old values stay and the review sync still succeeds."""
+    ws, store_id = store["workspace_id"], store["id"]
+    rows = conn.execute(
+        "select external_id from products where workspace_id = %s and store_id = %s order by external_id",
+        (ws, store_id),
+    ).fetchall()
+    if not rows:
+        return
+    try:
+        products = connector.fetch_products([r["external_id"] for r in rows])
+    except ConnectorError:
+        return
+    for p in products:
+        conn.execute(
+            """update products set image_url = %s, price = %s
+               where workspace_id = %s and store_id = %s and external_id = %s""",
+            (p.image_url, p.price, ws, store_id, p.external_id),
+        )
+
+
 def run_sync(conn: Conn, job: dict[str, Any], deadline: float,
              factory: ConnectorFactory = default_connector) -> str:
     """Run a sync job until done or the deadline. Returns 'done' or 'yield'."""
@@ -91,6 +113,7 @@ def run_sync(conn: Conn, job: dict[str, Any], deadline: float,
             break
         page += 1
 
+    update_products(conn, store, connector)
     conn.execute(
         "update stores set last_synced_at = %s where id = %s and workspace_id = %s",
         (datetime.fromisoformat(started), store["id"], store["workspace_id"]),

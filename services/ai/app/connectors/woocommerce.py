@@ -12,15 +12,36 @@ from typing import Any
 
 import httpx
 
-from .base import ConnectorError, Review
+from .base import ConnectorError, Product, Review
 
 PAGE_SIZE = 100
 _TAGS = re.compile(r"<[^>]+>")
+_SCREEN_READER = re.compile(r'<span class="screen-reader-text">.*?</span>', re.S)
+_SALE_PRICE = re.compile(r"<ins\b[^>]*>(.*?)</ins>", re.S)
+MAX_URL = 2000
 
 
 def strip_html(value: str) -> str:
     text = _TAGS.sub(" ", value or "")
     return re.sub(r"\s+", " ", html.unescape(text)).strip()
+
+
+def image_url(raw: dict[str, Any], base_url: str) -> str | None:
+    """The product's main picture. Only http(s) links are kept: the page puts them in <img src>."""
+    images = raw.get("images") or []
+    src = str((images[0] or {}).get("src") or "") if images else ""
+    # A local http store can report its own pictures as https, which it does not serve.
+    if base_url.startswith("http://") and src.startswith(f"https://{base_url[7:]}/"):
+        src = "http" + src[5:]
+    return src if src.startswith(("https://", "http://")) and len(src) <= MAX_URL else None
+
+
+def price_text(raw: dict[str, Any]) -> str | None:
+    """The current price as the store shows it, with the currency and without the old price."""
+    value = _SCREEN_READER.sub("", str(raw.get("price_html") or ""))
+    sale = _SALE_PRICE.search(value)
+    text = html.unescape(_TAGS.sub("", sale.group(1) if sale else value))
+    return re.sub(r"\s+", " ", text).strip()[:60] or None
 
 
 class WooCommerceConnector:
@@ -38,10 +59,10 @@ class WooCommerceConnector:
         self.client = client or httpx.Client(timeout=20.0, follow_redirects=False)
         self.auth = (key, secret)
 
-    def _get(self, params: dict[str, Any]) -> httpx.Response:
+    def _get(self, params: dict[str, Any], path: str = "products/reviews") -> httpx.Response:
         try:
             resp = self.client.get(
-                f"{self.base_url}/wp-json/wc/v3/products/reviews", params=params, auth=self.auth
+                f"{self.base_url}/wp-json/wc/v3/{path}", params=params, auth=self.auth
             )
         except httpx.HTTPError as e:
             raise ConnectorError("Could not reach the store. Check the URL.") from e
@@ -73,6 +94,16 @@ class WooCommerceConnector:
         if not isinstance(data, list):
             raise ConnectorError("Unexpected answer from the store.")
         return data
+
+    def fetch_products(self, external_ids: list[str]) -> list[Product]:
+        products = []
+        for start in range(0, len(external_ids), PAGE_SIZE):
+            ids = external_ids[start:start + PAGE_SIZE]
+            data = self._get({"include": ",".join(ids), "per_page": PAGE_SIZE}, "products").json()
+            if not isinstance(data, list):
+                raise ConnectorError("Unexpected answer from the store.")
+            products += [Product(str(p["id"]), image_url(p, self.base_url), price_text(p)) for p in data]
+        return products
 
     def normalize(self, raw: dict[str, Any]) -> Review:
         date = raw.get("date_created_gmt") or raw.get("date_created")

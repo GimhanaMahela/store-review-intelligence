@@ -3,8 +3,10 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from app.connectors.base import ConnectorError, Review
+from app.connectors.base import ConnectorError, Product, Review
 from app.jobs import claim_job, run_job
+
+from .conftest import make_workspace
 
 
 class FakeStore:
@@ -24,6 +26,9 @@ class FakeStore:
         start = (page - 1) * 100
         return [{"id": i, "product_id": i % 3, "text": f"Review number {i}",
                  "email": f"c{i}@example.com"} for i in range(start, min(start + 100, self.total))]
+
+    def fetch_products(self, external_ids: list[str]) -> list[Product]:
+        return [Product(i, f"https://shop.example/{i}.jpg", "$24.00") for i in external_ids]
 
     def normalize(self, raw: dict) -> Review:
         return Review(str(raw["id"]), str(raw["product_id"]), f"Product {raw['product_id']}", raw["text"], 4,
@@ -79,3 +84,37 @@ def test_time_budget_yields_and_requeues(conn, workspace, budget) -> None:
     job = add_job(conn, workspace)
     assert run_job(conn, job, time.monotonic() + budget, factory=lambda s: FakeStore()) == "yield"
     assert conn.execute("select status from jobs where id = %s", (job["id"],)).fetchone()["status"] == "queued"
+
+
+def test_sync_saves_product_pictures_and_prices(conn, workspace) -> None:
+    run_job(conn, add_job(conn, workspace), time.monotonic() + 60, factory=lambda s: FakeStore(total=5))
+    rows = conn.execute("select external_id, image_url, price from products order by external_id").fetchall()
+    assert [(r["external_id"], r["image_url"], r["price"]) for r in rows] == [
+        (str(i), f"https://shop.example/{i}.jpg", "$24.00") for i in range(3)]
+
+
+def test_later_sync_without_new_reviews_still_updates_pictures(conn, workspace) -> None:
+    run_job(conn, add_job(conn, workspace), time.monotonic() + 60, factory=lambda s: FakeStore(total=5))
+    conn.execute("update products set image_url = 'https://shop.example/old.jpg'")
+    run_job(conn, add_job(conn, workspace), time.monotonic() + 60, factory=lambda s: FakeStore(total=0))
+    assert count(conn, "select count(*) n from products where image_url like '%%old.jpg'") == 0
+
+
+def test_reviews_are_kept_when_product_details_fail(conn, workspace) -> None:
+    class NoProducts(FakeStore):
+        def fetch_products(self, external_ids: list[str]) -> list[Product]:
+            raise ConnectorError("The store answered with HTTP 500.")
+
+    job = add_job(conn, workspace)
+    assert run_job(conn, job, time.monotonic() + 60, factory=lambda s: NoProducts(total=5)) == "done"
+    assert count(conn, "select count(*) n from reviews") == 5
+    assert count(conn, "select count(*) n from products where image_url is not null") == 0
+
+
+def test_product_details_stay_inside_the_workspace(conn, workspace) -> None:
+    other = make_workspace(conn, "beta")
+    run_job(conn, add_job(conn, other), time.monotonic() + 60, factory=lambda s: FakeStore(total=5))
+    conn.execute("update products set image_url = null")
+    run_job(conn, add_job(conn, workspace), time.monotonic() + 60, factory=lambda s: FakeStore(total=5))
+    assert count(conn, "select count(*) n from products where workspace_id = %s and image_url is not null",
+                 other["workspace_id"]) == 0

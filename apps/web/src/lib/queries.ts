@@ -53,14 +53,14 @@ export function activeJobs(ws: string) {
 
 export type ScorePart = { value: number; points: number; weight: number };
 export type TopicRow = {
-  id: string; name: string; type: string; score: number; product_id: string; product_name: string;
+  id: string; name: string; type: string; score: number; product_id: string; product_name: string; product_image: string | null;
   score_parts: Record<"severity" | "reach" | "growth" | "sentiment", ScorePart> & { inputs?: Record<string, number> };
   review_count: number; customer_count: number; insight_id: string | null; insight_status: string | null;
   problem: string | null; action: string | null;
 };
 
 const TOPIC_SELECT = `
-  select t.id, t.name, t.type, t.score, t.score_parts, t.product_id, p.name as product_name,
+  select t.id, t.name, t.type, t.score, t.score_parts, t.product_id, p.name as product_name, p.image_url as product_image,
          (select count(*)::int from topic_reviews tr where tr.topic_id = t.id and tr.workspace_id = $1) as review_count,
          (select count(distinct r.customer_hash)::int from topic_reviews tr join reviews r on r.id = tr.review_id
             where tr.topic_id = t.id and tr.workspace_id = $1) as customer_count,
@@ -168,7 +168,10 @@ export async function searchReviews(ws: string, f: ReviewFilters) {
 }
 
 export function listProducts(ws: string) {
-  return wsQuery<{ id: string; name: string }>(ws, "select id, name from products where workspace_id = $1 order by name");
+  return wsQuery<{ id: string; name: string; image_url: string | null; price: string | null }>(
+    ws,
+    "select id, name, image_url, price from products where workspace_id = $1 order by name",
+  );
 }
 
 export type InsightDetail = TopicRow & {
@@ -182,7 +185,7 @@ export async function getInsight(ws: string, id: string) {
     ws,
     `select i.id as insight_id, i.status, i.problem, i.action, i.original_ai_text, i.edited,
             i.created_at as insight_created_at, i.status as insight_status,
-            t.id as topic_id, t.id, t.name, t.type, t.score, t.score_parts, t.product_id, p.name as product_name,
+            t.id as topic_id, t.id, t.name, t.type, t.score, t.score_parts, t.product_id, p.name as product_name, p.image_url as product_image,
             (select count(*)::int from topic_reviews tr where tr.topic_id = t.id and tr.workspace_id = $1) as review_count,
             (select count(distinct r.customer_hash)::int from topic_reviews tr join reviews r on r.id = tr.review_id
                where tr.topic_id = t.id and tr.workspace_id = $1) as customer_count
@@ -214,9 +217,11 @@ export async function getInsight(ws: string, id: string) {
 
 export async function getProduct(ws: string, id: string) {
   if (!isUuid(id)) return null;
-  const product = await wsQueryOne<{ id: string; name: string; reviews: number; avg_rating: number | null }>(
+  const product = await wsQueryOne<{
+    id: string; name: string; image_url: string | null; price: string | null; reviews: number; avg_rating: number | null;
+  }>(
     ws,
-    `select p.id, p.name, count(r.id)::int as reviews, round(avg(r.rating)::numeric, 2)::float as avg_rating
+    `select p.id, p.name, p.image_url, p.price, count(r.id)::int as reviews, round(avg(r.rating)::numeric, 2)::float as avg_rating
      from products p left join reviews r on r.product_id = p.id and r.workspace_id = $1
      where p.workspace_id = $1 and p.id = $2 group by p.id`,
     [id],

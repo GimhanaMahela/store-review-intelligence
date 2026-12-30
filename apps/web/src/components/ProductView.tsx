@@ -3,6 +3,7 @@ import type { getProduct } from "@/lib/queries";
 import { TYPE_LABELS } from "@/lib/queries";
 import type { Scope } from "@/lib/session";
 import { TopicCard } from "./Dashboard";
+import { ProductImage } from "./ProductImage";
 import { BarChart3, Layers, ListOrdered, Star } from "lucide-react";
 import { Card, CardHeader, PageHeader } from "./ui";
 
@@ -16,9 +17,11 @@ export function ProductView({ scope, data }: { scope: Scope; data: Data }) {
     <div className="space-y-5">
       <PageHeader
         back={{ href: b, label: "Dashboard" }}
+        media={<ProductImage src={product.image_url} alt={product.name} className="size-24 sm:size-32" />}
         title={product.name}
         description={
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            {product.price && <span className="text-base font-semibold text-slate-900 tabular-nums">{product.price}</span>}
             <Link href={`${b}/reviews?product=${product.id}`} className="font-medium text-indigo-700">
               {product.reviews} reviews
             </Link>
@@ -74,7 +77,7 @@ export function ProductView({ scope, data }: { scope: Scope; data: Data }) {
         ) : (
           <ol className="mt-4 space-y-3">
             {topics.map((t) => (
-              <TopicCard key={t.id} topic={t} base={b} />
+              <TopicCard key={t.id} topic={t} base={b} picture={false} />
             ))}
           </ol>
         )}

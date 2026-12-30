@@ -17,10 +17,20 @@ async function signUp(page: Page, email: string) {
   await page.waitForURL("**/app");
 }
 
+/** Pictures in view that have not loaded (lazy ones further down are skipped). */
+const brokenPictures = (page: Page) =>
+  page.locator("img[data-product-image]").evaluateAll(
+    (imgs) =>
+      (imgs as HTMLImageElement[]).filter((i) => i.getBoundingClientRect().top < window.innerHeight && !(i.complete && i.naturalWidth > 0)).length,
+  );
+
 test("public demo: guided path from top problem to evidence, read-only, phone width", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: /Try the demo/ }).click();
   await expect(page.getByText("Sample data.")).toBeVisible();
+  // Every product picture on the dashboard really loads.
+  await expect(page.locator("img[data-product-image]").first()).toBeVisible();
+  await expect.poll(() => brokenPictures(page)).toBe(0);
   await page.getByRole("link", { name: "Start with the top problem" }).click();
   await expect(page.getByText("Step 1 · Top problem")).toBeVisible();
   await expect(page.getByText("Step 2 · Evidence")).toBeVisible();
@@ -77,6 +87,16 @@ test("owner connects a store, imports reviews, and a second sync adds no duplica
     return (await res.json()).total as number;
   };
   await expect.poll(count, { timeout: 45_000 }).toBe(200);
+
+  // The last step of the sync brings each product's picture and price from the store.
+  // (Checked on the product page: an open dashboard would start the AI analysis.)
+  const hoodie = (await (await page.request.get("/api/reviews?q=zip")).json()).rows[0].product_id;
+  await expect(async () => {
+    await page.goto(`/app/products/${hoodie}`);
+    await expect(page.getByText("$59.00")).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
+  await expect(page.getByRole("img", { name: "Trail Hoodie" })).toHaveAttribute("src", `${STORE}/images/hoodie-blue.jpg`);
+  await expect.poll(() => brokenPictures(page)).toBe(0);
 
   // Keys never appear in pages or API responses.
   await page.goto("/app/connect");

@@ -3,6 +3,7 @@ import type { getInsight } from "@/lib/queries";
 import { TYPE_LABELS } from "@/lib/queries";
 import type { Scope } from "@/lib/session";
 import { DecisionPanel } from "./DecisionPanel";
+import { ProductImage } from "./ProductImage";
 import { ReviewItem } from "./ReviewInbox";
 import { ScoreParts } from "./ScoreParts";
 import { History, Lightbulb, MessageSquareQuote, Quote } from "lucide-react";
@@ -17,6 +18,7 @@ export function InsightView({ scope, data, tour }: { scope: Scope; data: Data; t
     <div className="space-y-5">
       <PageHeader
         back={{ href: b, label: "Dashboard" }}
+        media={<ProductImage src={i.product_image} className="size-16 sm:size-20" />}
         title={
           <span className="flex flex-wrap items-center gap-2">
             {i.name}
