@@ -26,7 +26,7 @@ export function CardHeader({ title, description, icon, aside }: { title: ReactNo
   );
 }
 
-export function PageHeader({ title, description, actions, back }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; back?: { href: string; label: string } }) {
+export function PageHeader({ title, description, actions, back, media }: { media?: ReactNode; title: ReactNode; description?: ReactNode; actions?: ReactNode; back?: { href: string; label: string } }) {
   return (
     <div className="space-y-2">
       {back && (
@@ -35,9 +35,12 @@ export function PageHeader({ title, description, actions, back }: { title: React
         </Link>
       )}
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{title}</h1>
-          {description && <div className="mt-1 text-sm text-slate-600">{description}</div>}
+        <div className="flex min-w-0 items-center gap-4">
+          {media}
+          <div className="min-w-0">
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{title}</h1>
+            {description && <div className="mt-1 text-sm text-slate-600">{description}</div>}
+          </div>
         </div>
         {actions}
       </div>

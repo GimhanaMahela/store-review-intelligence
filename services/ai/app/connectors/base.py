@@ -19,6 +19,13 @@ class Review:
     reviewed_at: datetime
 
 
+@dataclass(frozen=True)
+class Product:
+    external_id: str
+    image_url: str | None
+    price: str | None  # as the store shows it, for example "$24.00"
+
+
 class ConnectorError(Exception):
     """A connection problem that is safe to show to the store owner."""
 
@@ -27,5 +34,7 @@ class ReviewConnector(Protocol):
     def test_connection(self) -> bool: ...
 
     def fetch_reviews(self, page: int) -> list[dict[str, Any]]: ...
+
+    def fetch_products(self, external_ids: list[str]) -> list[Product]: ...
 
     def normalize(self, raw: dict[str, Any]) -> Review: ...

@@ -10,7 +10,7 @@ const PARTS = [
 /** F6: every part of the score is shown beside the total. */
 export function ScoreParts({ parts, compact = false }: { parts: TopicRow["score_parts"]; compact?: boolean }) {
   return (
-    <dl className={compact ? "grid grid-cols-4 gap-3 text-xs" : "grid grid-cols-2 gap-4 text-sm"}>
+    <dl className={compact ? "grid grid-cols-2 gap-3 text-xs sm:grid-cols-4" : "grid grid-cols-2 gap-4 text-sm"}>
       {PARTS.map(({ key, label, help }) => {
         const p = parts?.[key];
         if (!p) return null;

@@ -69,7 +69,7 @@ export default function Home() {
         <div className="relative mx-auto max-w-5xl px-5">
           <figure className="rounded-2xl border border-slate-200 bg-slate-100/60 p-2 shadow-2xl shadow-indigo-900/10">
             <Image
-              src="/media/dashboard-v2.png"
+              src="/media/dashboard-v4.png"
               alt="Dashboard showing top problems ranked by priority, each with its review count and score breakdown"
               width={2560}
               height={1600}
@@ -120,7 +120,7 @@ export default function Home() {
             </ul>
           </div>
           <figure className="rounded-2xl border border-slate-200 bg-white p-2 shadow-xl shadow-slate-900/5">
-            <Image src="/media/insight-v2.png" alt="An insight with its priority breakdown and the original customer reviews that support it" width={2560} height={1600} className="rounded-xl" />
+            <Image src="/media/insight-v4.png" alt="An insight with its priority breakdown and the original customer reviews that support it" width={2560} height={1600} className="rounded-xl" />
           </figure>
         </div>
       </section>
