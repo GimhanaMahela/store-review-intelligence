@@ -4,6 +4,7 @@ services:
     name: sri-ai
     runtime: docker
     plan: free
+    region: singapore # same as Neon and Vercel; cannot be changed after creation
     dockerfilePath: services/ai/Dockerfile
     dockerContext: .
     healthCheckPath: /health
@@ -20,7 +21,4 @@ services:
         sync: false
       - key: GROQ_MODEL
         value: openai/gpt-oss-120b
-      - key: LANGFUSE_PUBLIC_KEY
-        sync: false
-      - key: LANGFUSE_SECRET_KEY
-        sync: false
+      # Optional tracing: add LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY by hand in the dashboard.
