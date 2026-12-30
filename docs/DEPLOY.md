@@ -8,6 +8,11 @@
 | Daily sync | GitHub Actions (`.github/workflows/daily.yml`) | Calls `/cron/daily` at 03:00 UTC |
 | Traces (optional) | Langfuse Hobby | |
 
+All three run in **Singapore** so pages load fast: Neon `aws-ap-southeast-1`,
+Render `region` in `render.yaml`, Vercel `regions` in `apps/web/vercel.json`.
+Neon and Render cannot change region later; to use another one, change it before
+creating them.
+
 Vercel Hobby is for personal, non-commercial use. Move before a paid pilot.
 
 ## 1. Secrets
@@ -25,7 +30,7 @@ Never set `ALLOW_INSECURE_STORES` in production.
 
 ## 2. Database (Neon)
 
-1. Create a project (region close to Render's), copy the **pooled** connection
+1. Create a project in **AWS Asia Pacific 1 (Singapore)**, copy the **pooled** connection
    string; it ends with `?sslmode=require`.
 2. Apply the schema and the demo workspace from your computer:
 
@@ -36,6 +41,10 @@ DATABASE_URL='postgresql://…?sslmode=require' SRI_NO_ENV_FILE=1 \
   ENCRYPTION_KEY=… HASH_SECRET=… uv run python -m app.demo
 ```
 
+Optional: `neon init` links this folder to the project. It writes the **live**
+connection string to a root `.env.local` (ignored by Git, not read by `make dev`).
+`neon.ts` holds the project's Neon settings.
+
 The migration enables `vector` itself. The demo makes no LLM calls.
 
 ## 3. AI service (Render)
@@ -43,6 +52,7 @@ The migration enables `vector` itself. The demo makes no LLM calls.
 1. New → Blueprint → this repository. Render reads `render.yaml`.
 2. Fill the secrets: `DATABASE_URL`, `ENCRYPTION_KEY`, `HASH_SECRET`,
    `INTERNAL_TOKEN`, `GROQ_API_KEY` (free at console.groq.com).
+   For Langfuse traces, add its two keys later under **Environment**.
 3. After the first deploy, `https://<name>.onrender.com/health` returns
    `{"status":"ok"}`. Migrations run on every start.
 

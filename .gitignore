@@ -24,3 +24,4 @@ store/.store-key
 
 # Hand-labelled real customer reviews (make label)
 services/ai/data/real_labels.jsonl
+.neon
