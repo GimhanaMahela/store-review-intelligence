@@ -53,6 +53,7 @@ flowchart LR
 | F11 | **MCP server**: Claude or Cursor can read top problems and evidence | read-only tools, one revocable token |
 | F12 | **Ask your reviews**: questions answered with cited reviews | says "not enough evidence" instead of guessing |
 | F13 | **CSV import** for stores that are not on WooCommerce | row errors shown before saving |
+| F14 | **Sample data** for new accounts, loaded and removed in one click | copies the demo, no LLM calls |
 
 ### Ask your reviews
 
@@ -181,6 +182,6 @@ sync from GitHub Actions. The AI service can also run on Render or any Docker ho
 apps/web/        Next.js 16, Tailwind, Better Auth
 services/ai/     FastAPI, LangGraph, FastEmbed, HDBSCAN, Groq
 db/migrations/   SQL schema
-specs/           one spec per feature (F1–F13) and the definition of done
+specs/           one spec per feature (F1–F14) and the definition of done
 AGENTS.md        rules and commands for coding agents
 ```

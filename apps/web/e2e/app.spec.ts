@@ -13,8 +13,13 @@ async function signUp(page: Page, email: string) {
   await page.goto("/sign-up");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("correct-horse-battery");
-  await page.getByRole("button", { name: "Create account" }).click();
-  await page.waitForURL("**/app");
+  // The auth server allows 3 sign-ups per 10 seconds; a fast run has to wait its turn.
+  const limited = page.getByText("Too many requests");
+  await expect(async () => {
+    await page.getByRole("button", { name: "Create account" }).click();
+    await Promise.race([page.waitForURL("**/app", { timeout: 8_000 }), limited.waitFor({ timeout: 8_000 })]);
+    await expect(page).toHaveURL(/\/app$/, { timeout: 500 });
+  }).toPass({ intervals: [11_000], timeout: 45_000 });
 }
 
 /** Pictures in view that have not loaded (lazy ones further down are skipped). */
@@ -188,4 +193,50 @@ test("owner connects an MCP client with a token, and a revoked token stops worki
   await page.getByRole("button", { name: "Revoke" }).click();
   await expect(page.getByRole("button", { name: "Create token" })).toBeVisible();
   expect((await rpc(token, "tools/list")).status()).toBe(401);
+});
+
+test("new owner loads sample data, approves an insight, removes the data and can load it again", async ({ page }) => {
+  await page.goto("/demo");
+  const demoInsight = (await page.getByRole("link", { name: "Start with the top problem" }).getAttribute("href"))!.split("/").pop()!.split("?")[0];
+
+  await signUp(page, `sample-${Date.now()}@example.com`);
+  await page.getByRole("button", { name: "Load sample data" }).click();
+  await expect(page.getByText("You are looking at sample data.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Top problems" })).toBeVisible();
+  const total = async () => (await (await page.request.get("/api/reviews")).json()).total as number;
+  expect(await total()).toBe(200);
+
+  // Loading twice is refused and adds nothing.
+  expect((await page.request.post("/api/sample-data")).status()).toBe(409);
+  expect(await total()).toBe(200);
+
+  // The copy belongs to this workspace: own ids, drafts the owner can approve, evidence attached.
+  const link = page.getByRole("link", { name: "Lid leaks", exact: true });
+  expect(await link.getAttribute("href")).not.toContain(demoInsight);
+  await link.click();
+  await expect(page.getByRole("heading", { name: /Supporting reviews \([1-9]\d*\)/ })).toBeVisible();
+  await page.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByText("Approved", { exact: true }).first()).toBeVisible();
+
+  // Example answers come with their cited reviews.
+  await page.goto("/app/ask");
+  await page.getByRole("link", { name: /Based on \d+ cited reviews/ }).first().click();
+  await expect(page.getByText("Showing reviews for: one answer's citations")).toBeVisible();
+
+  // Remove everything, then load again.
+  await page.goto("/app/connect");
+  await page.getByRole("button", { name: "Remove sample data" }).click();
+  // The card goes only after the page reloads its data, so the removal is finished.
+  await expect(page.getByRole("heading", { name: "Sample Outdoor Store" })).toHaveCount(0);
+  expect(await total()).toBe(0);
+  await page.goto("/app/ask");
+  await expect(page.getByRole("link", { name: /Based on \d+ cited reviews/ })).toHaveCount(0);
+  await page.goto("/app");
+  await page.getByRole("button", { name: "Load sample data" }).click();
+  await expect(page.getByText("You are looking at sample data.")).toBeVisible();
+  expect(await total()).toBe(200);
+});
+
+test("signed-out visitor cannot load sample data", async ({ request }) => {
+  expect((await request.post("/api/sample-data")).status()).toBe(401);
 });
