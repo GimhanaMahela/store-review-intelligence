@@ -168,12 +168,12 @@ or `test` half by a hash of its text; tune prompts on `dev`, publish only `test`
 - Topic grouping runs within each product and problem type, so a problem the classifier splits across two types becomes two topics.
 - HDBSCAN settings were tuned on the synthetic sample set; tune them again on real data.
 - Vercel Hobby is personal, non-commercial use only. Move before a paid pilot.
-- The AI service is too big for Vercel's 500 MB Python limit (499 MB measured), so it runs on Render's free plan, which sleeps when idle.
+- The AI service bundle is about 490 MB, so it relies on Vercel's large functions, which are in beta, as is Vercel Services.
 
 ## Deploy
 
-Web on Vercel, AI service on Render (Docker), database on Neon, daily sync from
-GitHub Actions. Step by step: [docs/DEPLOY.md](docs/DEPLOY.md).
+Web app and AI service together on Vercel (`vercel.json`), database on Neon, daily
+sync from GitHub Actions. The AI service can also run on Render or any Docker host. Step by step: [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Repository
 

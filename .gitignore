@@ -17,6 +17,7 @@ __pycache__/
 .ruff_cache/
 .mypy_cache/
 .fastembed_cache/
+services/ai/models/
 .vercel
 *.tsbuildinfo
 next-env.d.ts

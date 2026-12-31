@@ -25,6 +25,12 @@ dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11"]
 [tool.uv]
 package = false
 
+[tool.vercel]
+entrypoint = "app.main:app"
+
+[tool.vercel.scripts]
+build = "python scripts/bundle_model.py"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = ["model: needs the real embedding model (downloads ~70 MB)"]
