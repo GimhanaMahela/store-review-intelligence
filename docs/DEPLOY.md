@@ -2,17 +2,17 @@
 
 | Part | Host | Why |
 |---|---|---|
-| Web app (`apps/web`) | Vercel Hobby | Next.js, free |
-| AI service (`services/ai`) | Render free web service (Docker) | Production deps (434 MB) + embedding model (65 MB) = 499 MB, too close to Vercel's 500 MB Python limit |
-| Database | Neon Free (Postgres 17 + pgvector) | 0.5 GB is plenty for thousands of reviews |
+| Web app (`apps/web`) | Vercel, service `web` (public) | Next.js |
+| AI service (`services/ai`) | Vercel, service `ai` (internal) | Same project; only `web` can call it, plus `/cron/daily` |
+| Database | Neon Free (Postgres + pgvector) | 0.5 GB is plenty for thousands of reviews |
 | Daily sync | GitHub Actions (`.github/workflows/daily.yml`) | Calls `/cron/daily` at 03:00 UTC |
 | Traces (optional) | Langfuse Hobby | |
 
-All three run in **Singapore** so pages load fast: Neon `aws-ap-southeast-1`,
-Render `region` in `render.yaml`, Vercel `regions` in `apps/web/vercel.json`.
-Neon and Render cannot change region later; to use another one, change it before
-creating them.
+`vercel.json` in the repo root defines both services. Vercel and Neon both run in
+**Singapore** (`regions` in `vercel.json`, `aws-ap-southeast-1` on Neon) so pages
+load fast. Neon cannot change region later.
 
+Vercel Services and large functions (the AI bundle is about 490 MB) are in beta.
 Vercel Hobby is for personal, non-commercial use. Move before a paid pilot.
 
 ## 1. Secrets
@@ -20,10 +20,10 @@ Vercel Hobby is for personal, non-commercial use. Move before a paid pilot.
 Generate once and keep them in a password manager:
 
 ```bash
-openssl rand -base64 32   # ENCRYPTION_KEY  (same value in web and AI)
-openssl rand -hex 32      # HASH_SECRET     (same value in web and AI)
-openssl rand -hex 32      # INTERNAL_TOKEN  (= AI_SERVICE_TOKEN in web)
-openssl rand -hex 32      # BETTER_AUTH_SECRET (web only)
+openssl rand -base64 32   # ENCRYPTION_KEY
+openssl rand -hex 32      # HASH_SECRET
+openssl rand -hex 32      # INTERNAL_TOKEN (AI_SERVICE_TOKEN is the same value)
+openssl rand -hex 32      # BETTER_AUTH_SECRET
 ```
 
 Never set `ALLOW_INSECURE_STORES` in production.
@@ -41,50 +41,55 @@ DATABASE_URL='postgresql://…?sslmode=require' SRI_NO_ENV_FILE=1 \
   ENCRYPTION_KEY=… HASH_SECRET=… uv run python -m app.demo
 ```
 
+**Vercel does not run migrations.** Run `app.migrate` yourself before deploying a
+change that adds a file to `db/migrations`.
+
 Optional: `neon init` links this folder to the project. It writes the **live**
 connection string to a root `.env.local` (ignored by Git, not read by `make dev`).
 `neon.ts` holds the project's Neon settings.
 
 The migration enables `vector` itself. The demo makes no LLM calls.
 
-## 3. AI service (Render)
+## 3. Vercel
 
-1. New → Blueprint → this repository. Render reads `render.yaml`.
-2. Fill the secrets: `DATABASE_URL`, `ENCRYPTION_KEY`, `HASH_SECRET`,
-   `INTERNAL_TOKEN`, `GROQ_API_KEY` (free at console.groq.com).
-   For Langfuse traces, add its two keys later under **Environment**.
-3. After the first deploy, `https://<name>.onrender.com/health` returns
-   `{"status":"ok"}`. Migrations run on every start.
-
-The free service sleeps after 15 minutes idle and takes up to a minute to wake.
-The dashboard, inbox and demo never call it (they read Postgres), so only
-Analyse, Sync, Ask and the store test wait for it.
-
-## 4. Web app (Vercel)
-
-1. Import the repository, set **Root Directory** to `apps/web`.
-2. Environment variables:
+1. Import the repository. Keep **Root Directory** at `./` and the preset **Services**.
+2. Environment variables, for **Production** only (both services share them):
 
 | Name | Value |
 |---|---|
 | `DATABASE_URL` | Neon pooled string |
-| `BETTER_AUTH_SECRET` | from step 1 |
-| `BETTER_AUTH_URL` | `https://<your-app>.vercel.app` |
-| `ENCRYPTION_KEY`, `HASH_SECRET` | same as Render |
-| `AI_SERVICE_URL` | `https://<name>.onrender.com` |
-| `AI_SERVICE_TOKEN` | same as `INTERNAL_TOKEN` |
+| `BETTER_AUTH_SECRET`, `ENCRYPTION_KEY`, `HASH_SECRET` | from step 1 |
+| `INTERNAL_TOKEN`, `AI_SERVICE_TOKEN` | the same value, from step 1 |
+| `GROQ_API_KEY` | free at console.groq.com |
+| `VERCEL_SUPPORT_LARGE_FUNCTIONS` | `1` |
+| `BETTER_AUTH_URL` | `https://<your-app>.vercel.app`, once you know it; then redeploy |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | optional |
+
+Do **not** set `AI_SERVICE_URL`: the binding in `vercel.json` provides it.
 
 3. Deploy, open `/demo`, then sign up and connect a store.
 
-## 5. Daily sync
+The build saves the embedding model inside the AI bundle, so it is not downloaded
+when the service starts.
 
-In GitHub → Settings → Secrets → Actions add `AI_SERVICE_URL` and
-`INTERNAL_TOKEN`. Run **Daily sync** once by hand to check it.
+## 4. Daily sync
+
+In GitHub → Settings → Secrets → Actions add `AI_SERVICE_URL` (the site address, e.g.
+`https://<your-app>.vercel.app`) and `INTERNAL_TOKEN`. Run **Daily sync** once by hand
+to check it.
+
+## Alternative: AI service on Render
+
+`render.yaml` runs the same service from its Dockerfile, which also applies
+migrations on every start. Creating it asks for a payment card, even on the free
+plan. To use it, remove the `ai` service, its binding and the `/cron/daily` rewrite
+from `vercel.json`, and set `AI_SERVICE_URL` to the Render address on Vercel and in
+the GitHub secrets.
 
 ## Check the live site
 
 - [ ] `/demo` loads without signing in, and `/demo/ask` shows answers
+- [ ] `/cron/daily` returns 401 in a browser, and `/health` returns 404
 - [ ] Sign up, connect a store over HTTPS, sync, analyse
 - [ ] A second account cannot open the first account's insight URL (404)
-- [ ] Render and Vercel logs contain no store keys or customer emails
+- [ ] Vercel logs contain no store keys or customer emails

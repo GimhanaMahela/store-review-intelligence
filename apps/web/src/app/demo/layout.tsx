@@ -2,6 +2,10 @@ import { AppShell } from "@/components/AppShell";
 import { EmptyState } from "@/components/ui";
 import { getDemoScope } from "@/lib/session";
 
+// Read the demo from Postgres on each request, never at build time: a build must
+// not need a database, and the last-30-days numbers must stay current.
+export const dynamic = "force-dynamic";
+
 export default async function DemoLayout({ children }: { children: React.ReactNode }) {
   const scope = await getDemoScope();
   if (!scope) {

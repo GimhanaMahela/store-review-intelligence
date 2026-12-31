@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { aiServiceUrl } from "@/lib/ai-service";
 import { isUuid } from "@/lib/db";
 import { questionsToday } from "@/lib/queries";
 import { apiScope } from "@/lib/session";
@@ -17,9 +18,9 @@ export async function POST(request: Request) {
   if ((await questionsToday(scope.workspaceId)) >= LIMIT) {
     return NextResponse.json({ error: `You can ask ${LIMIT} questions a day. Try again tomorrow.` }, { status: 429 });
   }
-  const url = process.env.AI_SERVICE_URL;
-  if (!url || !process.env.AI_SERVICE_TOKEN) return NextResponse.json({ error: "The AI service is not configured." }, { status: 503 });
-  const res = await fetch(`${url}/ask`, {
+  const url = aiServiceUrl("ask");
+  if (!url) return NextResponse.json({ error: "The AI service is not configured." }, { status: 503 });
+  const res = await fetch(url, {
     method: "POST",
     headers: { Authorization: `Bearer ${process.env.AI_SERVICE_TOKEN}`, "Content-Type": "application/json" },
     body: JSON.stringify({

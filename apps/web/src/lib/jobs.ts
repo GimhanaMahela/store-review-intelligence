@@ -1,4 +1,5 @@
 import "server-only";
+import { aiServiceUrl } from "./ai-service";
 import { wsQueryOne } from "./db";
 
 export type Job = {
@@ -37,10 +38,11 @@ export async function enqueueJob(workspaceId: string, storeId: string, type: "sy
  * progress calls this repeatedly, so jobs move forward in small saved steps.
  */
 export async function tickJob(jobId: string, budgetSeconds = 50): Promise<boolean> {
-  const url = process.env.AI_SERVICE_URL;
-  if (!url || !process.env.AI_SERVICE_TOKEN) return false;
+  const url = aiServiceUrl("jobs/run");
+  if (!url) return false;
+  url.search = new URLSearchParams({ job_id: jobId, budget_seconds: String(budgetSeconds) }).toString();
   try {
-    const res = await fetch(`${url}/jobs/run?job_id=${encodeURIComponent(jobId)}&budget_seconds=${budgetSeconds}`, {
+    const res = await fetch(url, {
       method: "POST",
       headers: { Authorization: `Bearer ${process.env.AI_SERVICE_TOKEN}` },
       signal: AbortSignal.timeout((budgetSeconds + 20) * 1000),

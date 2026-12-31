@@ -16,7 +16,7 @@ As a store owner, I want all my reviews in one searchable list.
 ## Implementation notes
 - Unique `(store_id, external_id)`; inserts use `on conflict do nothing`.
 - Page number saved in `jobs.progress` in the same transaction as the page's reviews.
-- Daily: Vercel cron → `/cron/daily` on the AI service queues a sync per store. Later syncs ask for reviews `after` last sync minus one day.
+- Daily: GitHub Actions → `/cron/daily` on the AI service queues a sync per store. Later syncs ask for reviews `after` last sync minus one day.
 - Product details: `/wc/v3/products?include=…` (read-only key), saved in `products.image_url` and `products.price`. Only http(s) picture links are kept.
 - Customer hash: HMAC-SHA256 of the lower-cased email with `HASH_SECRET`.
 - AI results live in `review_analysis`; `reviews.text` is only written by sync.

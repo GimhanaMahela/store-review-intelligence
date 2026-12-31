@@ -45,7 +45,8 @@ services/ai/       FastAPI + LangGraph: sync, classify, embed, group, name, scor
   data/              synthetic labelled sample reviews (demo + eval harness)
 store/             local WooCommerce test store: catalog.json, images/, theme/, seed.php (must stay safe to run twice)
 db/migrations/     SQL, applied in order (never edit an applied file; add a new one)
-docs/DEPLOY.md     Vercel + Render + Neon setup
+vercel.json        both apps as Vercel services; web calls ai through the AI_SERVICE_URL binding
+docs/DEPLOY.md     Vercel + Neon setup (Render as an alternative)
 specs/             one file per feature (F1–F13)
 ```
 

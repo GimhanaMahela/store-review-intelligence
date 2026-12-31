@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Protocol
 
 import numpy as np
 
 MODEL = "BAAI/bge-small-en-v1.5"  # 384 dimensions, matches review_embeddings.vector
+# Written by scripts/bundle_model.py during a Vercel build. Absent elsewhere.
+BUNDLED_MODEL = Path(__file__).resolve().parents[1] / "models" / "bge-small-en-v1.5"
 
 
 class Embedder(Protocol):
@@ -22,7 +25,10 @@ class FastEmbedder:
     def __init__(self) -> None:
         from fastembed import TextEmbedding
 
-        self._m = TextEmbedding(model_name=MODEL)
+        if BUNDLED_MODEL.is_dir():
+            self._m = TextEmbedding(model_name=MODEL, specific_model_path=str(BUNDLED_MODEL))
+        else:
+            self._m = TextEmbedding(model_name=MODEL)
 
     def embed(self, texts: list[str]) -> np.ndarray:
         vecs = np.array(list(self._m.embed(texts)), dtype=np.float32)
