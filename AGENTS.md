@@ -47,7 +47,7 @@ store/             local WooCommerce test store: catalog.json, images/, theme/, 
 db/migrations/     SQL, applied in order (never edit an applied file; add a new one)
 vercel.json        both apps as Vercel services; web calls ai through the AI_SERVICE_URL binding
 docs/DEPLOY.md     Vercel + Neon setup (Render as an alternative)
-specs/             one file per feature (F1–F13)
+specs/             one file per feature (F1–F14)
 ```
 
 ## Conventions

@@ -8,8 +8,9 @@ import {
 import type { Scope } from "@/lib/session";
 import { JobProgress } from "./JobProgress";
 import { ProductImage } from "./ProductImage";
+import { LoadSampleData } from "./SampleData";
 import { ScoreParts } from "./ScoreParts";
-import { ButtonLink, Card, CardHeader, EmptyState, PageHeader, ScoreBadge, scoreColor, StatusBadge } from "./ui";
+import { Alert, ButtonLink, Card, CardHeader, EmptyState, PageHeader, ScoreBadge, scoreColor, StatusBadge } from "./ui";
 
 const RANGES: { value: Range; label: string }[] = [
   { value: "30d", label: "30 days" },
@@ -113,9 +114,16 @@ export async function Dashboard({ scope, range }: { scope: Scope; range: Range }
           <JobProgress key={j.id} job={j} />
         ))}
         {stores.length === 0 ? (
-          <EmptyState icon={<Plug className="size-6" />} title="Connect your store" action={<ButtonLink href="/app/connect">Connect WooCommerce</ButtonLink>}>
+          <EmptyState icon={<Plug className="size-6" />} title="Connect your store" action={
+              <div className="flex flex-wrap items-start justify-center gap-3">
+                <ButtonLink href="/app/connect">Connect WooCommerce</ButtonLink>
+                <LoadSampleData />
+              </div>
+            }
+          >
             Connect your WooCommerce store with a read-only API key, or import a CSV of reviews. We show which
-            problems customers keep reporting, with the reviews as proof.
+            problems customers keep reporting, with the reviews as proof. No store at hand? Load made-up sample data and try
+            everything; you can remove it in one click.
           </EmptyState>
         ) : (
           <EmptyState icon={<Inbox className="size-6" />} title="No reviews yet">
@@ -135,6 +143,15 @@ export async function Dashboard({ scope, range }: { scope: Scope; range: Range }
       {jobs.map((j) => (
         <JobProgress key={j.id} job={j} />
       ))}
+      {stores.some((s) => s.platform === "demo") && (
+        <Alert tone="amber">
+          <strong>You are looking at sample data.</strong> The store and its reviews are made up.{" "}
+          <Link href="/app/connect" className="font-medium underline">
+            Remove it on the Store page
+          </Link>{" "}
+          before you add your own reviews.
+        </Alert>
+      )}
       {scope.readOnly && first?.insight_id && (
         <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 to-indigo-950 p-6 text-white shadow-lift sm:p-8">
           <div aria-hidden className="absolute -top-24 -right-24 size-72 rounded-full bg-indigo-500/30 blur-3xl" />

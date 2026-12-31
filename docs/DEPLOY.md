@@ -61,7 +61,6 @@ The migration enables `vector` itself. The demo makes no LLM calls.
 | `BETTER_AUTH_SECRET`, `ENCRYPTION_KEY`, `HASH_SECRET` | from step 1 |
 | `INTERNAL_TOKEN`, `AI_SERVICE_TOKEN` | the same value, from step 1 |
 | `GROQ_API_KEY` | free at console.groq.com |
-| `VERCEL_SUPPORT_LARGE_FUNCTIONS` | `1` |
 | `BETTER_AUTH_URL` | `https://<your-app>.vercel.app`, once you know it; then redeploy |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | optional |
 

@@ -2,6 +2,7 @@ import { ConnectForm, StoreActions } from "@/components/ConnectStore";
 import { CsvImport } from "@/components/CsvImport";
 import { JobProgress } from "@/components/JobProgress";
 import { McpCard } from "@/components/McpCard";
+import { RemoveSampleData } from "@/components/SampleData";
 import { activeMcpToken } from "@/lib/mcp-tokens";
 import { FileSpreadsheet, Store } from "lucide-react";
 import { Badge, Card, formatDate, PageHeader } from "@/components/ui";
@@ -29,20 +30,26 @@ export default async function ConnectPage() {
               <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-indigo-50 text-indigo-600">
                 {s.platform === "csv" ? <FileSpreadsheet className="size-4" /> : <Store className="size-4" />}
               </span>
-              <h2 className="font-semibold break-all">{s.platform === "csv" ? "CSV imports" : s.url}</h2>
+              <h2 className="font-semibold break-all">{s.platform === "csv" ? "CSV imports" : s.platform === "demo" ? "Sample Outdoor Store" : s.url}</h2>
             </div>
-            <Badge tone={s.platform === "woocommerce" ? "green" : s.platform === "csv" ? "blue" : "slate"}>
-              {s.platform === "woocommerce" ? "Connected" : s.platform === "csv" ? "Uploaded files" : "Disconnected"}
+            <Badge tone={s.platform === "woocommerce" ? "green" : s.platform === "csv" ? "blue" : s.platform === "demo" ? "amber" : "slate"}>
+              {s.platform === "woocommerce" ? "Connected" : s.platform === "csv" ? "Uploaded files" : s.platform === "demo" ? "Sample data" : "Disconnected"}
             </Badge>
           </div>
           <p className="mt-3 text-sm text-slate-600">
             {s.reviews} reviews imported ·{" "}
             {s.platform === "csv"
               ? `last import ${s.last_synced_at ? formatDate(s.last_synced_at) : "never"}`
-              : `${s.last_synced_at ? `last synced ${formatDate(s.last_synced_at)}` : "not synced yet"} · checks for new reviews once a day`}
+              : s.platform === "demo"
+                ? "made up, so you can try every feature. Remove it before adding your own reviews"
+                : `${s.last_synced_at ? `last synced ${formatDate(s.last_synced_at)}` : "not synced yet"} · checks for new reviews once a day`}
           </p>
           <div className="mt-4 border-t border-slate-100 pt-4">
-            <StoreActions storeId={s.id} connected={s.platform === "woocommerce"} canAnalyse={s.platform === "woocommerce" || s.platform === "csv"} />
+            {s.platform === "demo" ? (
+              <RemoveSampleData />
+            ) : (
+              <StoreActions storeId={s.id} connected={s.platform === "woocommerce"} canAnalyse={s.platform === "woocommerce" || s.platform === "csv"} />
+            )}
           </div>
         </Card>
       ))}

@@ -18,6 +18,7 @@ project plan. Read the matching file before writing code (see AGENTS.md).
 | F11 | [MCP server](F11-mcp-server.md) | Should | 4 | Built | e2e `owner connects an MCP client…` |
 | F12 | [Ask your reviews](F12-ask-your-reviews.md) | Should | 4 | Built | `test_ask.py`, e2e `demo: Ask your reviews…` |
 | F13 | [CSV import](F13-csv-import.md) | Should | 4 | Built | `csv-import.test.ts`, e2e `owner imports a CSV…` |
+| F14 | [Sample data for new accounts](F14-sample-data.md) | Added | 5 | Built | `sample-data.test.ts`, e2e `new owner loads sample data…` |
 
 "Built" means the code and its tests exist and pass in CI. A feature is only
 *done* when it also meets the Definition of done (below) on the live site.
